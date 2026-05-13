@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}TipoPersona index{% endblock %}
+
+{% block body %}
+    <h1>TipoPersona index</h1>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Nombre</th>
+                <th>Activo</th>
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for tipo_persona in tipo_personas %}
+            <tr>
+                <td>{{ tipo_persona.id }}</td>
+                <td>{{ tipo_persona.nombre }}</td>
+                <td>{{ tipo_persona.activo ? 'Yes' : 'No' }}</td>
+                <td>
+                    <a href="{{ path('app_tipo_persona_show', {'slug': tipo_persona.slug}) }}">show</a>
+                    <a href="{{ path('app_tipo_persona_edit', {'slug': tipo_persona.slug}) }}">edit</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="4">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_tipo_persona_new') }}">Create new</a>
+{% endblock %}

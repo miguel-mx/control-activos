@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Marca index{% endblock %}
+
+{% block body %}
+    <h1>Marca index</h1>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Nombre</th>
+                <th>Activo</th>
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for marca in marcas %}
+            <tr>
+                <td>{{ marca.id }}</td>
+                <td>{{ marca.nombre }}</td>
+                <td>{{ marca.activo ? 'Yes' : 'No' }}</td>
+                <td>
+                    <a href="{{ path('app_marca_show', {'slug': marca.slug}) }}">show</a>
+                    <a href="{{ path('app_marca_edit', {'slug': marca.slug}) }}">edit</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="4">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_marca_new') }}">Create new</a>
+{% endblock %}

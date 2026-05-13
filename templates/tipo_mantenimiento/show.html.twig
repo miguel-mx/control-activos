@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}TipoMantenimiento{% endblock %}
+
+{% block body %}
+    <h1>TipoMantenimiento</h1>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Id</th>
+                <td>{{ tipo_mantenimiento.id }}</td>
+            </tr>
+            <tr>
+                <th>Nombre</th>
+                <td>{{ tipo_mantenimiento.nombre }}</td>
+            </tr>
+            <tr>
+                <th>Activo</th>
+                <td>{{ tipo_mantenimiento.activo ? 'Yes' : 'No' }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_tipo_mantenimiento_index') }}">back to list</a>
+
+    <a href="{{ path('app_tipo_mantenimiento_edit', {'slug': tipo_mantenimiento.slug}) }}">edit</a>
+
+    {{ include('tipo_mantenimiento/_delete_form.html.twig') }}
+{% endblock %}

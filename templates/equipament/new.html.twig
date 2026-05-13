@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New Equipament{% endblock %}
+
+{% block body %}
+    <h1>Create new Equipament</h1>
+
+    {{ include('equipament/_form.html.twig') }}
+
+    <a href="{{ path('app_equipament_index') }}">back to list</a>
+{% endblock %}

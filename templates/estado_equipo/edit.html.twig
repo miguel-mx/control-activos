@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit EstadoEquipo{% endblock %}
+
+{% block body %}
+    <h1>Edit EstadoEquipo</h1>
+
+    {{ include('estado_equipo/_form.html.twig', {'button_label': 'Update'}) }}
+
+    <a href="{{ path('app_estado_equipo_index') }}">back to list</a>
+
+    {{ include('estado_equipo/_delete_form.html.twig') }}
+{% endblock %}

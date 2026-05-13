@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}TipoMantenimiento index{% endblock %}
+
+{% block body %}
+    <h1>TipoMantenimiento index</h1>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Nombre</th>
+                <th>Activo</th>
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for tipo_mantenimiento in tipo_mantenimientos %}
+            <tr>
+                <td>{{ tipo_mantenimiento.id }}</td>
+                <td>{{ tipo_mantenimiento.nombre }}</td>
+                <td>{{ tipo_mantenimiento.activo ? 'Yes' : 'No' }}</td>
+                <td>
+                    <a href="{{ path('app_tipo_mantenimiento_show', {'slug': tipo_mantenimiento.id}) }}">show</a>
+                    <a href="{{ path('app_tipo_mantenimiento_edit', {'slug': tipo_mantenimiento.id}) }}">edit</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="4">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_tipo_mantenimiento_new') }}">Create new</a>
+{% endblock %}

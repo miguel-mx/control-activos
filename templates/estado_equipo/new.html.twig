@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New EstadoEquipo{% endblock %}
+
+{% block body %}
+    <h1>Create new EstadoEquipo</h1>
+
+    {{ include('estado_equipo/_form.html.twig') }}
+
+    <a href="{{ path('app_estado_equipo_index') }}">back to list</a>
+{% endblock %}

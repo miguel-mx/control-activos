@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+{% block title %}Personas{% endblock %}
+{% block body %}
+    <h1>Personas</h1>
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Id</th>
+            <th>Nombre</th>
+            <th>Apellidos</th>
+            <th>Cargo</th>
+            <th>Activo</th>
+            <th>Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for persona in personas %}
+            <tr>
+                <td>{{ persona.id }}</td>
+                <td>{{ persona.nombre }}</td>
+                <td>{{ persona.apellidos }}</td>
+                <td>{{ persona.cargo }}</td>
+                <td>{{ persona.activo ? 'Si' : 'No' }}</td>
+                <td>
+                    <a href="{{ path('app_persona_show', {'slug': persona.slug}) }}">ver</a>
+                    <a href="{{ path('app_persona_edit', {'slug': persona.slug}) }}">editar</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="6">No hay registros</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <a href="{{ path('app_persona_new') }}">Crear nueva persona</a>
+{% endblock %}

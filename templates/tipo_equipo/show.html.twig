@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}TipoEquipo{% endblock %}
+
+{% block body %}
+    <h1>TipoEquipo</h1>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Id</th>
+                <td>{{ tipo_equipo.id }}</td>
+            </tr>
+            <tr>
+                <th>Nombre</th>
+                <td>{{ tipo_equipo.nombre }}</td>
+            </tr>
+            <tr>
+                <th>Activo</th>
+                <td>{{ tipo_equipo.activo ? 'Yes' : 'No' }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_tipo_equipo_index') }}">back to list</a>
+
+    <a href="{{ path('app_tipo_equipo_edit', {'slug': tipo_equipo.slug}) }}">edit</a>
+
+    {{ include('tipo_equipo/_delete_form.html.twig') }}
+{% endblock %}

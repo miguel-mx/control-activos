@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}TipoEquipo index{% endblock %}
+
+{% block body %}
+    <h1>TipoEquipo index</h1>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Nombre</th>
+                <th>Activo</th>
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for tipo_equipo in tipo_equipos %}
+            <tr>
+                <td>{{ tipo_equipo.id }}</td>
+                <td>{{ tipo_equipo.nombre }}</td>
+                <td>{{ tipo_equipo.activo ? 'Yes' : 'No' }}</td>
+                <td>
+                    <a href="{{ path('app_tipo_equipo_show', {'slug': tipo_equipo.slug}) }}">show</a>
+                    <a href="{{ path('app_tipo_equipo_edit', {'slug': tipo_equipo.slug}) }}">edit</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="4">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_tipo_equipo_new') }}">Create new</a>
+{% endblock %}
