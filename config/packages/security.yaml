@@ -30,6 +30,7 @@ security:
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/recuperar-contrasena, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_LECTOR }
 
 when@test:

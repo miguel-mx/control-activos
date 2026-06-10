@@ -15,10 +15,21 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class PersonaController extends AbstractController
 {
     #[Route(name: 'app_persona_index', methods: ['GET'])]
-    public function index(PersonaRepository $personaRepository): Response
+    public function index(Request $request, PersonaRepository $personaRepository): Response
     {
+        $q    = trim($request->query->getString('q', ''));
+        $page = max(1, $request->query->getInt('page', 1));
+
+        $result = $personaRepository->search($q, $page);
+
         return $this->render('persona/index.html.twig', [
-            'personas' => $personaRepository->findAll(),
+            'personas'    => $result['items'],
+            'assetCounts' => $result['assetCounts'],
+            'total'       => $result['total'],
+            'page'        => $result['page'],
+            'totalPages'  => $result['totalPages'],
+            'perPage'     => $result['perPage'],
+            'q'           => $q,
         ]);
     }
 
@@ -31,10 +42,14 @@ final class PersonaController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($persona);
-            $entityManager->flush();
-            $this->addFlash('success', 'Persona creada correctamente.');
-            return $this->redirectToRoute('app_persona_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->persist($persona);
+                $entityManager->flush();
+                $this->addFlash('success', 'Persona creada correctamente.');
+                return $this->redirectToRoute('app_persona_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar la persona. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('persona/new.html.twig', [
@@ -55,13 +70,17 @@ final class PersonaController extends AbstractController
     #[IsGranted('ROLE_ADMIN')]
     public function edit(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Persona $persona, EntityManagerInterface $entityManager): Response
     {
-        $form = $this->createForm(PersonaType::class, $persona);
+        $form = $this->createForm(PersonaType::class, $persona, ['is_edit' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
-            $this->addFlash('success', 'Persona editada correctamente.');
-            return $this->redirectToRoute('app_persona_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->flush();
+                $this->addFlash('success', 'Persona actualizada correctamente.');
+                return $this->redirectToRoute('app_persona_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar la persona. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('persona/edit.html.twig', [
@@ -75,9 +94,15 @@ final class PersonaController extends AbstractController
     public function delete(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Persona $persona, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$persona->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($persona);
-            $entityManager->flush();
-            $this->addFlash('success', 'Persona eliminada correctamente.');
+            try {
+                $entityManager->remove($persona);
+                $entityManager->flush();
+                $this->addFlash('success', 'Persona eliminada correctamente.');
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se puede eliminar la persona porque tiene activos asociados.');
+            }
+        } else {
+            $this->addFlash('error', 'Acción no válida. Por favor, inténtalo de nuevo.');
         }
         return $this->redirectToRoute('app_persona_index', [], Response::HTTP_SEE_OTHER);
     }

@@ -1,0 +1,52 @@
+{#
+  Reusable pagination bar.
+  Expects: page, totalPages, total, perPage, q, pagination_route
+  Optional: pagination_route_params (object merged into path params)
+#}
+{% set params = pagination_route_params|default({}) %}
+<div class="d-flex align-items-center justify-content-between pt-3 px-1" style="border-top: 1px solid var(--ca-border);">
+
+    <div class="small" style="color:var(--ca-muted);">
+        {% if total == 0 %}
+            Sin resultados
+        {% elseif totalPages <= 1 %}
+            {{ total }} resultado{{ total != 1 ? 's' : '' }}
+        {% else %}
+            {{ ((page - 1) * perPage) + 1 }}–{{ (page * perPage) < total ? (page * perPage) : total }} de {{ total }}
+        {% endif %}
+    </div>
+
+    {% if totalPages > 1 %}
+    <nav aria-label="Paginación">
+        <ul class="pagination pagination-sm mb-0">
+
+            {# Previous #}
+            <li class="page-item {{ page <= 1 ? 'disabled' : '' }}">
+                <a class="page-link" href="{{ path(pagination_route, params|merge({'page': page - 1, 'q': q})) }}" aria-label="Anterior">
+                    <i class="bi bi-chevron-left" style="font-size:11px;"></i>
+                </a>
+            </li>
+
+            {# Page numbers with ellipsis #}
+            {% for p in 1..totalPages %}
+                {% if p == 1 or p == totalPages or (p >= page - 2 and p <= page + 2) %}
+                    <li class="page-item {{ p == page ? 'active' : '' }}">
+                        <a class="page-link" href="{{ path(pagination_route, params|merge({'page': p, 'q': q})) }}">{{ p }}</a>
+                    </li>
+                {% elseif p == page - 3 or p == page + 3 %}
+                    <li class="page-item disabled"><span class="page-link" style="letter-spacing:1px;">…</span></li>
+                {% endif %}
+            {% endfor %}
+
+            {# Next #}
+            <li class="page-item {{ page >= totalPages ? 'disabled' : '' }}">
+                <a class="page-link" href="{{ path(pagination_route, params|merge({'page': page + 1, 'q': q})) }}" aria-label="Siguiente">
+                    <i class="bi bi-chevron-right" style="font-size:11px;"></i>
+                </a>
+            </li>
+
+        </ul>
+    </nav>
+    {% endif %}
+
+</div>

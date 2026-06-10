@@ -1,0 +1,7 @@
+<form method="post" action="{{ path('app_asset_delete', {'slug': asset.slug}) }}"
+      onsubmit="return confirm('¿Eliminar este activo? Esta acción no se puede deshacer.');">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ asset.id) }}">
+    <button class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-trash me-1"></i>Eliminar
+    </button>
+</form>

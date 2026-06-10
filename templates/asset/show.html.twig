@@ -1,0 +1,402 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ asset.numeroInventario }}{% endblock %}
+{% block page_title %}{{ asset.numeroInventario }}{% endblock %}
+
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_asset_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Activos</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Detalle</span>
+    </div>
+{% endblock %}
+
+{% block topbar_actions %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_asset_edit', {'slug': asset.slug}) }}"
+           class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+           style="height:32px; padding:0 12px;">
+            <i class="bi bi-pencil"></i>Editar
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block body %}
+{% set categoria    = asset.tipoEquipo.categoriaActivo ? asset.tipoEquipo.categoriaActivo.value : 'none' %}
+{% set estadoNombre = asset.estadoEquipo.nombre|lower %}
+
+<div class="row g-4 align-items-start">
+
+{# ══════════════ COLUMNA PRINCIPAL (izquierda) ══════════════ #}
+<div class="col-lg-8">
+
+    {# ── Hero ── #}
+    <div class="ca-card mb-4">
+        <div class="ca-card-body">
+
+            <div class="d-flex align-items-start gap-4">
+                <div class="flex-shrink-0">
+                    {% if asset.photoFilename %}
+                        <img src="{{ asset('uploads/assets/' ~ asset.photoFilename) }}"
+                             alt="Foto de {{ asset.numeroInventario }}"
+                             class="rounded"
+                             style="width:96px;height:96px;object-fit:cover;border:1px solid var(--ca-border);">
+                    {% else %}
+                        <div class="d-flex align-items-center justify-content-center rounded"
+                             style="width:96px;height:96px;background:var(--ca-bg-alt,#f0f2f5);border:1px solid var(--ca-border);">
+                            <i class="bi bi-camera" style="font-size:1.75rem;color:var(--ca-muted);"></i>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="flex-grow-1" style="min-width:0;">
+                    <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+                        <div>
+                            <div style="font-size:1.35rem;font-weight:600;font-family:ui-monospace,monospace;line-height:1.2;">
+                                {{ asset.numeroInventario }}
+                            </div>
+                            <div style="color:var(--ca-muted);font-size:14px;margin-top:5px;">
+                                {{ asset.tipoEquipo.nombre }}
+                                <span style="color:var(--ca-faint);">·</span>
+                                {{ asset.marca.nombre }}
+                                {% if asset.modelo %}
+                                    <span style="color:var(--ca-faint);">·</span> {{ asset.modelo }}
+                                {% endif %}
+                            </div>
+                            {% if asset.numeroSerie %}
+                                <div style="font-size:12px;color:var(--ca-muted);margin-top:4px;font-family:ui-monospace,monospace;">
+                                    S/N&nbsp;{{ asset.numeroSerie }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            {% if 'disponible' in estadoNombre %}
+                                <span class="ca-pill activo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                            {% elseif 'asignado' in estadoNombre %}
+                                <span class="ca-pill asignado"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                            {% elseif 'reparaci' in estadoNombre %}
+                                <span class="ca-pill reparacion"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                            {% else %}
+                                <span class="ca-pill inactivo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                            {% endif %}
+                            {% if not asset.activo %}
+                                <span class="ca-pill inactivo"><span class="dot"></span>Inactivo</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {# Fila secundaria: tipo usuario · ubicación · compra · garantía #}
+            <div class="d-flex flex-wrap gap-4 mt-4 pt-3" style="border-top:1px solid var(--ca-border);">
+                <div>
+                    <div class="ca-spec-label">Tipo de usuario</div>
+                    <div style="font-weight:500;font-size:14px;">{{ asset.tipoPersona ? asset.tipoPersona.nombre : '—' }}</div>
+                </div>
+                <div>
+                    <div class="ca-spec-label">Ubicación</div>
+                    <div style="font-weight:500;font-size:14px;">{{ asset.location ? asset.location.nombre : '—' }}</div>
+                </div>
+                <div>
+                    <div class="ca-spec-label">Fecha de compra</div>
+                    <div style="font-weight:500;font-size:14px;">
+                        {% if asset.fechaCompra %}
+                            {{ asset.fechaCompra|date('d/m/Y') }}
+                            {% if asset.edadAnios is not null %}
+                                <span style="color:var(--ca-muted);font-size:12px;font-weight:400;">· {{ asset.edadAnios }} {{ asset.edadAnios == 1 ? 'año' : 'años' }}</span>
+                            {% endif %}
+                        {% else %}
+                            <span style="color:var(--ca-muted);font-weight:400;">—</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div>
+                    <div class="ca-spec-label">Garantía</div>
+                    <div style="font-weight:500;font-size:14px;">
+                        {% if asset.fechaVencimientoGarantia %}
+                            {% set hoy   = "now"|date("Y-m-d") %}
+                            {% set vence = asset.fechaVencimientoGarantia|date("Y-m-d") %}
+                            {% if vence < hoy %}
+                                <span style="color:var(--ca-danger);">
+                                    {{ asset.fechaVencimientoGarantia|date('d/m/Y') }}
+                                    <span style="font-size:11px;font-weight:400;"> · vencida</span>
+                                </span>
+                            {% else %}
+                                {{ asset.fechaVencimientoGarantia|date('d/m/Y') }}
+                            {% endif %}
+                        {% else %}
+                            <span style="color:var(--ca-muted);font-weight:400;">—</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if asset.observaciones %}
+                <div style="flex-basis:100%;">
+                    <div class="ca-spec-label">Observaciones</div>
+                    <div style="font-size:13px;white-space:pre-line;">{{ asset.observaciones }}</div>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+    {# ── Especificaciones técnicas ── #}
+
+    {% if categoria == 'computer' %}
+        {% set d = asset.computerDetail %}
+        <div class="ca-card mb-3">
+            <div class="ca-card-header">Especificaciones · Computadora</div>
+            <div class="ca-card-body">
+                <div class="row g-4">
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Procesador</div>
+                        <div style="font-weight:500;">{{ d and d.procesador ? (d.procesador.fabricante.label() ~ ' ' ~ d.procesador.nombre) : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Núcleos / Frecuencia</div>
+                        <div style="font-weight:500;">
+                            {% if d and d.nucleosCpu %}{{ d.nucleosCpu }} núcleos{% else %}—{% endif %}
+                            {% if d and d.frecuenciaCpuGhz %}<span style="color:var(--ca-muted);font-weight:400;"> · {{ d.frecuenciaCpuGhz }} GHz</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">RAM</div>
+                        <div style="font-weight:500;">{{ d and d.ramGb ? d.ramGb ~ ' GB' : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Disco</div>
+                        <div style="font-weight:500;">
+                            {{ d and d.discoCapacidadGb ? d.discoCapacidadGb ~ ' GB' : '—' }}
+                            {% if d and d.tipoDisco %}<span style="color:var(--ca-muted);font-weight:400;"> · {{ d.tipoDisco.label() }}</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Sistema operativo</div>
+                        <div style="font-weight:500;">
+                            {{ d and d.sistemaOperativo ? d.sistemaOperativo.nombre : '—' }}
+                            {% if d and d.versionSO %}<span style="color:var(--ca-muted);font-weight:400;"> {{ d.versionSO.nombre }}</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Factor de forma</div>
+                        <div style="font-weight:500;">{{ d and d.factorFormato ? d.factorFormato.label() : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Dirección MAC</div>
+                        <div style="font-weight:500;font-family:ui-monospace,monospace;font-size:13px;">{{ d and d.direccionMac ? d.direccionMac : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">IP</div>
+                        <div style="font-weight:500;font-family:ui-monospace,monospace;font-size:13px;">{{ d and d.ip ? d.ip : '—' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if categoria == 'printer' %}
+        {% set d = asset.printerDetail %}
+        <div class="ca-card mb-3">
+            <div class="ca-card-header">Especificaciones · Impresora</div>
+            <div class="ca-card-body">
+                <div class="row g-4">
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Tecnología</div>
+                        <div style="font-weight:500;">{{ d and d.tecnologia ? d.tecnologia.label() : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Color</div>
+                        <div style="font-weight:500;">{{ d is not null ? (d.esColor ? 'Sí' : 'No') : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Dúplex</div>
+                        <div style="font-weight:500;">{{ d is not null ? (d.duplex ? 'Sí' : 'No') : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Red (Ethernet)</div>
+                        <div style="font-weight:500;">{{ d is not null ? (d.redEnabled ? 'Sí' : 'No') : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Wi-Fi</div>
+                        <div style="font-weight:500;">{{ d is not null ? (d.wifiEnabled ? 'Sí' : 'No') : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Cartucho / tóner</div>
+                        <div style="font-weight:500;">{{ d and d.modeloCartucho ? d.modeloCartucho : '—' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if categoria == 'tablet' %}
+        {% set d = asset.tabletDetail %}
+        <div class="ca-card mb-3">
+            <div class="ca-card-header">Especificaciones · Tablet</div>
+            <div class="ca-card-body">
+                <div class="row g-4">
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Procesador</div>
+                        <div style="font-weight:500;">{{ d and d.procesador ? (d.procesador.fabricante.label() ~ ' ' ~ d.procesador.nombre) : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">RAM</div>
+                        <div style="font-weight:500;">{{ d and d.ramGb ? d.ramGb ~ ' GB' : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Almacenamiento</div>
+                        <div style="font-weight:500;">{{ d and d.almacenamientoGb ? d.almacenamientoGb ~ ' GB' : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Sistema operativo</div>
+                        <div style="font-weight:500;">
+                            {{ d and d.sistemaOperativo ? d.sistemaOperativo.nombre : '—' }}
+                            {% if d and d.versionSO %}<span style="color:var(--ca-muted);font-weight:400;"> {{ d.versionSO.nombre }}</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Pantalla</div>
+                        <div style="font-weight:500;">{{ d and d.tamanoPantallaInches ? d.tamanoPantallaInches ~ '"' : '—' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if categoria == 'server' %}
+        {% set d = asset.serverDetail %}
+        <div class="ca-card mb-3">
+            <div class="ca-card-header">Especificaciones · Servidor</div>
+            <div class="ca-card-body">
+                <div class="row g-4">
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Procesador</div>
+                        <div style="font-weight:500;">{{ d and d.procesador ? (d.procesador.fabricante.label() ~ ' ' ~ d.procesador.nombre) : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Procesadores / Núcleos</div>
+                        <div style="font-weight:500;">
+                            {{ d and d.cantidadProcesadores ? d.cantidadProcesadores ~ 'x' : '—' }}
+                            {% if d and d.nucleosPorProcesador %}<span style="color:var(--ca-muted);font-weight:400;"> · {{ d.nucleosPorProcesador }} núcleos</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">RAM</div>
+                        <div style="font-weight:500;">{{ d and d.ramGb ? d.ramGb ~ ' GB' : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Disco</div>
+                        <div style="font-weight:500;">
+                            {{ d and d.configuracionDisco ? d.configuracionDisco : '—' }}
+                            {% if d and d.capacidadTotalDiscoGb %}<span style="color:var(--ca-muted);font-weight:400;"> · {{ d.capacidadTotalDiscoGb }} GB</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Factor de forma</div>
+                        <div style="font-weight:500;">
+                            {{ d and d.factorFormato ? d.factorFormato.label() : '—' }}
+                            {% if d and d.unidadesRack %}<span style="color:var(--ca-muted);font-weight:400;"> · {{ d.unidadesRack }}U</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">Sistema operativo</div>
+                        <div style="font-weight:500;">
+                            {{ d and d.sistemaOperativo ? d.sistemaOperativo.nombre : '—' }}
+                            {% if d and d.versionSO %}<span style="color:var(--ca-muted);font-weight:400;"> {{ d.versionSO.nombre }}</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">IP principal</div>
+                        <div style="font-weight:500;font-family:ui-monospace,monospace;font-size:13px;">{{ d and d.ip ? d.ip : '—' }}</div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="ca-spec-label">IP gestión</div>
+                        <div style="font-weight:500;font-family:ui-monospace,monospace;font-size:13px;">{{ d and d.ipGestion ? d.ipGestion : '—' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {# ── Acciones ── #}
+    <div class="d-flex align-items-center justify-content-between mt-2">
+        <a href="{{ path('app_asset_index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Volver a la lista
+        </a>
+        {% if is_granted('ROLE_ADMIN') %}
+            {{ include('asset/_delete_form.html.twig') }}
+        {% endif %}
+    </div>
+
+</div>{# /col-lg-8 #}
+
+{# ══════════════ SIDEBAR — Historial (derecha) ══════════════ #}
+<div class="col-lg-4">
+    <div class="ca-card">
+        <div class="ca-card-header d-flex align-items-center justify-content-between">
+            <span>Historial de asignaciones</span>
+            {% if is_granted('ROLE_ADMIN') %}
+                <button type="button"
+                        class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                        style="height:26px;padding:0 9px;font-size:12px;"
+                        data-bs-toggle="modal" data-bs-target="#modalAsignar">
+                    <i class="bi bi-person-plus"></i>Asignar
+                </button>
+            {% endif %}
+        </div>
+
+        {% if historial is not empty %}
+            {% for h in historial %}
+                <div style="padding:12px 16px;border-top:1px solid var(--ca-border);{% if h.vigente %}background:var(--ca-bg-alt,#f0fff4);{% endif %}">
+
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+                        <div style="font-weight:500;font-size:13px;min-width:0;">
+                            {% if h.persona %}
+                                <a href="{{ path('app_persona_show', {'slug': h.persona.slug}) }}" class="text-decoration-none">
+                                    {{ h.persona.nombre }} {{ h.persona.apellidos }}
+                                </a>
+                            {% else %}
+                                <span style="color:var(--ca-muted);">Sin encargado</span>
+                            {% endif %}
+                        </div>
+                        {% if h.vigente %}
+                            <span class="ca-pill activo" style="font-size:11px;flex-shrink:0;"><span class="dot"></span>Vigente</span>
+                        {% endif %}
+                    </div>
+
+                    <div style="font-size:12px;color:var(--ca-muted);">
+                        <span>{{ h.location ? h.location.nombre : 'Sin ubicación' }}</span>
+                        {% if h.tipoPersona %}
+                            <span style="color:var(--ca-faint);"> · </span>{{ h.tipoPersona.nombre }}
+                        {% endif %}
+                    </div>
+
+                    <div style="font-size:11px;color:var(--ca-muted);margin-top:4px;">
+                        Desde {{ h.fechaInicio|date('d/m/Y') }}
+                        {% if not h.vigente %}
+                            <span style="color:var(--ca-faint);"> · </span>Hasta {{ h.fechaFin|date('d/m/Y') }}
+                        {% endif %}
+                    </div>
+
+                    {% if h.notas %}
+                        <div style="font-size:12px;color:var(--ca-muted);margin-top:4px;font-style:italic;">{{ h.notas }}</div>
+                    {% endif %}
+
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="ca-card-body">
+                <span style="color:var(--ca-muted);font-size:13px;">Nunca asignado.</span>
+            </div>
+        {% endif %}
+
+    </div>
+</div>{# /col-lg-4 #}
+
+</div>{# /row #}
+
+{% if is_granted('ROLE_ADMIN') %}
+    {{ include('asset/_asignar_modal.html.twig') }}
+{% endif %}
+
+{% endblock %}

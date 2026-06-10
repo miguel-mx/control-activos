@@ -1,7 +1,7 @@
 <?php
 namespace App\Controller;
 
-use App\Repository\EquipamentRepository;
+use App\Repository\AssetRepository;
 use App\Repository\PersonaRepository;
 use App\Repository\LocationRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -14,7 +14,7 @@ class SecurityController extends AbstractController
     #[Route(path: '/login', name: 'app_login')]
     public function login(
         AuthenticationUtils $authenticationUtils,
-        EquipamentRepository $equipamentRepository,
+        AssetRepository $assetRepository,
         PersonaRepository $personaRepository,
         LocationRepository $locationRepository,
     ): Response {
@@ -24,7 +24,7 @@ class SecurityController extends AbstractController
         return $this->render('security/login.html.twig', [
             'last_username'     => $lastUsername,
             'error'             => $error,
-            'total_equipos'     => $equipamentRepository->count(['activo' => true]),
+            'total_equipos'     => $assetRepository->count(['activo' => true]),
             'total_personas'    => $personaRepository->count(['activo' => true]),
             'total_ubicaciones' => $locationRepository->count(['activo' => true]),
         ]);

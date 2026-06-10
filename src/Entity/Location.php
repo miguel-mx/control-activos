@@ -26,14 +26,14 @@ class Location
     private ?bool $activo = true;
 
     /**
-     * @var Collection<int, Equipament>
+     * @var Collection<int, Asset>
      */
-    #[ORM\OneToMany(targetEntity: Equipament::class, mappedBy: 'location')]
-    private Collection $equipaments;
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'location')]
+    private Collection $assets;
 
     public function __construct()
     {
-        $this->equipaments = new ArrayCollection();
+        $this->assets = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -68,25 +68,25 @@ class Location
         return $this;
     }
 
-    public function getEquipaments(): Collection
+    public function getAssets(): Collection
     {
-        return $this->equipaments;
+        return $this->assets;
     }
 
-    public function addEquipament(Equipament $equipament): static
+    public function addAsset(Asset $asset): static
     {
-        if (!$this->equipaments->contains($equipament)) {
-            $this->equipaments->add($equipament);
-            $equipament->setLocation($this);
+        if (!$this->assets->contains($asset)) {
+            $this->assets->add($asset);
+            $asset->setLocation($this);
         }
         return $this;
     }
 
-    public function removeEquipament(Equipament $equipament): static
+    public function removeAsset(Asset $asset): static
     {
-        if ($this->equipaments->removeElement($equipament)) {
-            if ($equipament->getLocation() === $this) {
-                $equipament->setLocation(null);
+        if ($this->assets->removeElement($asset)) {
+            if ($asset->getLocation() === $this) {
+                $asset->setLocation(null);
             }
         }
         return $this;

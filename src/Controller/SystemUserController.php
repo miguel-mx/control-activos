@@ -36,10 +36,14 @@ final class SystemUserController extends AbstractController
             $roles = $form->get('roles')->getData();
             $systemUser->setRoles([$roles]);
             $systemUser->setPassword($hasher->hashPassword($systemUser, $form->get('password')->getData()));
-            $entityManager->persist($systemUser);
-            $entityManager->flush();
-            $this->addFlash('success', 'Usuario creado correctamente.');
-            return $this->redirectToRoute('app_system_user_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->persist($systemUser);
+                $entityManager->flush();
+                $this->addFlash('success', 'Usuario creado correctamente.');
+                return $this->redirectToRoute('app_system_user_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo crear el usuario. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('system_user/new.html.twig', [
@@ -65,9 +69,13 @@ final class SystemUserController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $roles = $form->get('roles')->getData();
             $systemUser->setRoles([$roles]);
-            $entityManager->flush();
-            $this->addFlash('success', 'Usuario actualizado correctamente.');
-            return $this->redirectToRoute('app_system_user_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->flush();
+                $this->addFlash('success', 'Usuario actualizado correctamente.');
+                return $this->redirectToRoute('app_system_user_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo actualizar el usuario. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('system_user/edit.html.twig', [
@@ -80,9 +88,15 @@ final class SystemUserController extends AbstractController
     public function delete(Request $request, SystemUser $systemUser, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$systemUser->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($systemUser);
-            $entityManager->flush();
-            $this->addFlash('success', 'Usuario eliminado correctamente.');
+            try {
+                $entityManager->remove($systemUser);
+                $entityManager->flush();
+                $this->addFlash('success', 'Usuario eliminado correctamente.');
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo eliminar el usuario. Inténtalo de nuevo.');
+            }
+        } else {
+            $this->addFlash('error', 'Acción no válida. Por favor, inténtalo de nuevo.');
         }
         return $this->redirectToRoute('app_system_user_index', [], Response::HTTP_SEE_OTHER);
     }

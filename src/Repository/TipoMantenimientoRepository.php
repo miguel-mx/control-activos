@@ -16,28 +16,15 @@ class TipoMantenimientoRepository extends ServiceEntityRepository
         parent::__construct($registry, TipoMantenimiento::class);
     }
 
-    //    /**
-    //     * @return TipoMantenimiento[] Returns an array of TipoMantenimiento objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('t')
-    //            ->andWhere('t.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('t.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
-
-    //    public function findOneBySomeField($value): ?TipoMantenimiento
-    //    {
-    //        return $this->createQueryBuilder('t')
-    //            ->andWhere('t.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+    public function search(string $q, int $page, int $perPage = 20): array
+    {
+        $qb = $this->createQueryBuilder('e')->orderBy('e.nombre', 'ASC');
+        if ($q !== '') {
+            $qb->andWhere('LOWER(e.nombre) LIKE :q')
+               ->setParameter('q', '%' . mb_strtolower($q) . '%');
+        }
+        $total = (int) (clone $qb)->select('COUNT(e.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+        $items = $qb->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage)->getQuery()->getResult();
+        return ['items' => $items, 'total' => $total, 'page' => $page, 'perPage' => $perPage, 'totalPages' => max(1, (int) ceil($total / $perPage))];
+    }
 }

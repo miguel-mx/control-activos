@@ -1,7 +1,127 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello DashboardController!{% endblock %}
+{% block title %}Inicio{% endblock %}
+{% block page_title %}Inicio{% endblock %}
 
 {% block body %}
-    <h1>Dashboard</h1>
+
+{# ── KPI cards ── #}
+<div class="row g-3 mb-4">
+
+    <div class="col-6 col-md">
+        <div class="ca-card p-3 h-100">
+            <div class="ca-stat-label">Total activos</div>
+            <div class="ca-stat-value" style="color:var(--ca-accent);">{{ total }}</div>
+            <a href="{{ path('app_asset_index') }}" class="ca-stat-link">
+                Ver todos <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+
+    {% for estado in byEstado %}
+        {% set n = estado.nombre|lower %}
+        {% if 'disponible' in n %}{% set statColor = '#16a34a' %}
+        {% elseif 'asignado' in n %}{% set statColor = 'var(--ca-accent)' %}
+        {% elseif 'reparaci' in n %}{% set statColor = '#d97706' %}
+        {% else %}{% set statColor = 'var(--ca-muted)' %}{% endif %}
+        <div class="col-6 col-md">
+            <div class="ca-card p-3 h-100">
+                <div class="ca-stat-label">{{ estado.nombre }}</div>
+                <div class="ca-stat-value" style="color:{{ statColor }};">{{ estado.total }}</div>
+            </div>
+        </div>
+    {% endfor %}
+
+</div>
+
+{# ── Gráficas ── #}
+{% if total > 0 %}
+
+{% set donutData = {labels: byEstado|map(e => e.nombre), values: byEstado|map(e => e.total)} %}
+{% set barData   = {labels: byTipo|map(t => t.nombre),   values: byTipo|map(t => t.total)} %}
+{% set barHeight = byTipo|length * 44 + 48 %}
+{% set barHeight = barHeight < 120 ? 120 : barHeight %}
+
+<div class="row g-3 mb-4" data-controller="dashboard-charts">
+
+    <div class="col-md-5">
+        <div class="ca-card p-3 h-100 d-flex flex-column">
+            <div class="ca-card-section-title mb-3">Por estado</div>
+            <div class="flex-grow-1 d-flex align-items-center justify-content-center">
+                <div style="width:100%; max-width:260px;">
+                    <canvas data-dashboard-charts-target="donut"
+                            data-chart-data="{{ donutData|json_encode }}">
+                    </canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="ca-card p-3 h-100 d-flex flex-column">
+            <div class="ca-card-section-title mb-3">Por tipo de equipo</div>
+            <div class="flex-grow-1">
+                <canvas data-dashboard-charts-target="bar"
+                        data-chart-data="{{ barData|json_encode }}"
+                        style="height:{{ barHeight }}px;">
+                </canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endif %}
+
+{# ── Últimos registros ── #}
+{% if recent|length > 0 %}
+<div class="ca-card">
+    <div class="ca-card-header">
+        <span>Últimos registros</span>
+        <a href="{{ path('app_asset_index') }}"
+           class="btn btn-sm btn-outline-secondary"
+           style="height:28px; padding:0 10px; font-size:12px;">
+            Ver todos
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="ca-table">
+            <thead>
+                <tr>
+                    <th>N° Inventario</th>
+                    <th>Tipo</th>
+                    <th>Marca</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for asset in recent %}
+                <tr>
+                    <td>
+                        <a href="{{ path('app_asset_show', {'slug': asset.slug}) }}"
+                           class="fw-medium text-decoration-none">
+                            {{ asset.numeroInventario }}
+                        </a>
+                    </td>
+                    <td style="color:var(--ca-muted);">{{ asset.tipoEquipo.nombre }}</td>
+                    <td style="color:var(--ca-muted);">{{ asset.marca.nombre }}</td>
+                    <td>
+                        {% set en = asset.estadoEquipo.nombre|lower %}
+                        {% if 'disponible' in en %}
+                            <span class="ca-pill activo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                        {% elseif 'asignado' in en %}
+                            <span class="ca-pill asignado"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                        {% elseif 'reparaci' in en %}
+                            <span class="ca-pill reparacion"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                        {% else %}
+                            <span class="ca-pill inactivo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
 {% endblock %}

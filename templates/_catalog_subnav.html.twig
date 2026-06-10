@@ -1,0 +1,38 @@
+{#
+  Sub-navigation tabs for the "Tipos y categorías" section.
+  Requires `current_route` to be set in the calling scope.
+#}
+<nav class="ca-subnav">
+    <a href="{{ path('app_marca_index') }}"
+       class="ca-subnav-item {{ current_route starts with 'app_marca' ? 'active' : '' }}">
+        Marcas
+    </a>
+    <a href="{{ path('app_tipo_equipo_index') }}"
+       class="ca-subnav-item {{ current_route starts with 'app_tipo_equipo' ? 'active' : '' }}">
+        Tipos de equipo
+    </a>
+    <a href="{{ path('app_tipo_persona_index') }}"
+       class="ca-subnav-item {{ current_route starts with 'app_tipo_persona' ? 'active' : '' }}">
+        Tipos de persona
+    </a>
+    <a href="{{ path('app_estado_equipo_index') }}"
+       class="ca-subnav-item {{ current_route starts with 'app_estado' ? 'active' : '' }}">
+        Estados de equipo
+    </a>
+    <a href="{{ path('app_tipo_mantenimiento_index') }}"
+       class="ca-subnav-item {{ current_route starts with 'app_tipo_mantenimiento' ? 'active' : '' }}">
+        Tipos de mantenimiento
+    </a>
+    <a href="{{ path('app_sistema_operativo_index') }}"
+       class="ca-subnav-item {{ current_route starts with 'app_sistema_operativo' ? 'active' : '' }}">
+        Sistemas operativos
+    </a>
+    <a href="{{ path('app_version_so_index') }}"
+       class="ca-subnav-item {{ current_route starts with 'app_version_so' ? 'active' : '' }}">
+        Versiones de OS
+    </a>
+    <a href="{{ path('app_modelo_procesador_index') }}"
+       class="ca-subnav-item {{ current_route starts with 'app_modelo_procesador' ? 'active' : '' }}">
+        Modelos de procesador
+    </a>
+</nav>

@@ -1,0 +1,226 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Activos{% endblock %}
+{% block page_title %}Activos{% endblock %}
+
+{% block topbar_actions %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_asset_new') }}"
+           class="btn btn-primary btn-sm fw-medium d-inline-flex align-items-center gap-1"
+           style="height:32px; padding:0 12px; white-space:nowrap;">
+            <i class="bi bi-plus-lg"></i>Nuevo activo
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block body %}
+<div class="ca-card">
+    <div class="ca-card-header">
+        <span>Lista de activos</span>
+
+        {# Search form #}
+        <form method="GET" action="{{ path('app_asset_index') }}"
+              class="d-flex align-items-center gap-2" style="margin: -4px 0;">
+            <div class="d-flex align-items-center gap-2 px-2"
+                 style="height:32px; background:var(--ca-bg); border:1px solid var(--ca-border); border-radius:7px; min-width:240px;">
+                <i class="bi bi-search" style="font-size:13px; color:var(--ca-faint);"></i>
+                <input type="text"
+                       name="q"
+                       value="{{ q }}"
+                       placeholder="Buscar por N° inventario, serie, modelo, marca…"
+                       autocomplete="off"
+                       class="border-0 bg-transparent w-100"
+                       style="font-size:13px; outline:none; color:var(--ca-text);"
+                       aria-label="Buscar activos">
+                {% if q %}
+                    <a href="{{ path('app_asset_index') }}" class="text-decoration-none" style="color:var(--ca-faint);" title="Limpiar búsqueda">
+                        <i class="bi bi-x-lg" style="font-size:11px;"></i>
+                    </a>
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-outline-secondary btn-sm" style="height:32px; padding:0 10px;">
+                Buscar
+            </button>
+        </form>
+    </div>
+
+    {# ── Filter bar ── #}
+    <div class="px-3 py-2 d-flex flex-wrap align-items-center gap-2" style="background:var(--ca-bg);">
+        <form method="GET" action="{{ path('app_asset_index') }}" id="filter-form"
+              class="d-flex flex-wrap align-items-center gap-2 w-100">
+            <input type="hidden" name="q" value="{{ q }}">
+
+            {# Marca #}
+            <select name="marca_id" class="form-select form-select-sm" style="width:auto; min-width:160px;">
+                <option value="">Marca</option>
+                {% for marca in marcas %}
+                    <option value="{{ marca.id }}" {{ filterMarca and filterMarca.id == marca.id ? 'selected' : '' }}>
+                        {{ marca.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            {# Tipo #}
+            <select name="tipo_id" class="form-select form-select-sm" style="width:auto; min-width:160px;">
+                <option value="">Tipo de equipo</option>
+                {% for tipo in tipos %}
+                    <option value="{{ tipo.id }}" {{ filterTipo and filterTipo.id == tipo.id ? 'selected' : '' }}>
+                        {{ tipo.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            {# Estado #}
+            <select name="estado_id" class="form-select form-select-sm" style="width:auto; min-width:160px;">
+                <option value="">Estado</option>
+                {% for estado in estados %}
+                    <option value="{{ estado.id }}" {{ filterEstado and filterEstado.id == estado.id ? 'selected' : '' }}>
+                        {{ estado.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            {# Tipo de usuario #}
+            <select name="tipo_persona_id" class="form-select form-select-sm" style="width:auto; min-width:160px;">
+                <option value="">Tipo de usuario</option>
+                {% for tp in tipoPersonas %}
+                    <option value="{{ tp.id }}" {{ filterTipoPersona and filterTipoPersona.id == tp.id ? 'selected' : '' }}>
+                        {{ tp.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" class="btn btn-outline-secondary btn-sm" style="height:31px;">
+                <i class="bi bi-funnel me-1"></i>Filtrar
+            </button>
+
+            {% if filterMarca or filterTipo or filterEstado or filterTipoPersona %}
+                <a href="{{ path('app_asset_index', {'q': q}) }}" class="btn btn-sm btn-outline-danger" style="height:31px;">
+                    <i class="bi bi-x-lg me-1"></i>Quitar filtros
+                </a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if q or filterMarca or filterTipo or filterEstado or filterTipoPersona %}
+        <div class="px-3 py-2" style="background:var(--ca-accent-soft); font-size:13px;">
+            <i class="bi bi-funnel me-1" style="color:var(--ca-accent);"></i>
+            {% if q %}<strong>"{{ q }}"</strong>{% endif %}
+            {% if filterMarca %}· Marca: <strong>{{ filterMarca.nombre }}</strong>{% endif %}
+            {% if filterTipo %}· Tipo: <strong>{{ filterTipo.nombre }}</strong>{% endif %}
+            {% if filterEstado %}· Estado: <strong>{{ filterEstado.nombre }}</strong>{% endif %}
+            {% if filterTipoPersona %}· Tipo usuario: <strong>{{ filterTipoPersona.nombre }}</strong>{% endif %}
+            — <a href="{{ path('app_asset_index') }}" class="text-decoration-none">limpiar todo</a>
+        </div>
+    {% endif %}
+
+    <div class="table-responsive">
+        <table class="ca-table">
+            <thead>
+                <tr>
+                    <th>N° Inventario</th>
+                    <th>Tipo</th>
+                    <th>Marca / Modelo</th>
+                    <th>N° Serie</th>
+                    <th>Ubicación</th>
+                    <th>Encargado</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for asset in assets %}
+                <tr>
+                    <td>
+                        <a href="{{ path('app_asset_show', {'slug': asset.slug}) }}"
+                           class="fw-medium text-decoration-none">
+                            {{ asset.numeroInventario }}
+                        </a>
+                    </td>
+                    <td style="color:var(--ca-muted);">{{ asset.tipoEquipo.nombre }}</td>
+                    <td>
+                        {{ asset.marca.nombre }}
+                        {% if asset.modelo %}
+                            <span style="color:var(--ca-muted);">{{ asset.modelo }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="color:var(--ca-muted); font-family:ui-monospace,monospace; font-size:12px;">
+                        {{ asset.numeroSerie ?: '—' }}
+                    </td>
+                    <td>{{ asset.location is not null ? asset.location.nombre : '—' }}</td>
+                    <td>
+                        {% if asset.persona is not null %}
+                            {{ asset.persona.nombre }} {{ asset.persona.apellidos }}
+                        {% else %}
+                            <span style="color:var(--ca-muted);">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% set estado = asset.estadoEquipo.nombre|lower %}
+                        {% if 'disponible' in estado %}
+                            <span class="ca-pill activo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                        {% elseif 'asignado' in estado %}
+                            <span class="ca-pill asignado"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                        {% elseif 'reparaci' in estado %}
+                            <span class="ca-pill reparacion"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                        {% else %}
+                            <span class="ca-pill inactivo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                        {% endif %}
+                    </td>
+                    {% if is_granted('ROLE_ADMIN') %}
+                    <td>
+                        <a href="{{ path('app_asset_edit', {'slug': asset.slug}) }}"
+                           class="ca-action-btn secondary" title="Editar">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </td>
+                    {% endif %}
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8">
+                        <div class="ca-empty">
+                            <i class="bi bi-box-seam"></i>
+                            {% if q %}
+                                <h2>Sin resultados para "{{ q }}"</h2>
+                                <p>Intenta con otro término o limpia el filtro.</p>
+                                <a href="{{ path('app_asset_index') }}" class="btn btn-outline-secondary btn-sm">
+                                    Ver todos los activos
+                                </a>
+                            {% else %}
+                                <h2>Sin activos registrados</h2>
+                                <p>Aún no hay equipos en el sistema.</p>
+                                {% if is_granted('ROLE_ADMIN') %}
+                                    <a href="{{ path('app_asset_new') }}" class="btn btn-primary btn-sm fw-medium">
+                                        <i class="bi bi-plus-lg me-1"></i>Registrar activo
+                                    </a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if totalPages is defined and total > perPage %}
+        <div class="px-3 pb-3">
+            {{ include('_pagination.html.twig', {
+                pagination_route: 'app_asset_index',
+                page: page,
+                totalPages: totalPages,
+                total: total,
+                perPage: perPage,
+                q: q,
+                pagination_route_params: {
+                    marca_id:         filterMarca        ? filterMarca.id        : null,
+                    tipo_id:          filterTipo         ? filterTipo.id         : null,
+                    estado_id:        filterEstado       ? filterEstado.id       : null,
+                    tipo_persona_id:  filterTipoPersona  ? filterTipoPersona.id  : null,
+                }
+            }) }}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

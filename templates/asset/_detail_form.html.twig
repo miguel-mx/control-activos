@@ -1,0 +1,315 @@
+{#
+  Paneles de detalle técnico. Se muestran/ocultan con JS según el TipoEquipo seleccionado.
+  Variables esperadas: computerForm, printerForm, tabletForm, serverForm
+#}
+
+<div id="detail-panels">
+
+    {# ── Computadora ────────────────────────────────── #}
+    <div id="detail-panel-computer" class="detail-panel ca-card mt-4" style="display:none;">
+        <div class="ca-card-header">
+            <span><i class="bi bi-pc-display me-2" style="color:var(--ca-accent);"></i>Detalle técnico · Computadora</span>
+        </div>
+        <div class="ca-card-body">
+            {{ form_errors(computerForm) }}
+
+            <div class="ca-form-section"><i class="bi bi-cpu me-1"></i>Procesador</div>
+            <div class="mb-3">
+                {{ form_label(computerForm.procesador) }}
+                {{ form_widget(computerForm.procesador) }}
+                {{ form_errors(computerForm.procesador) }}
+            </div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    {{ form_label(computerForm.nucleosCpu) }}
+                    {{ form_widget(computerForm.nucleosCpu, {attr: {placeholder: 'Ej. 8'}}) }}
+                    {{ form_errors(computerForm.nucleosCpu) }}
+                </div>
+                <div class="col-sm-6">
+                    {{ form_label(computerForm.frecuenciaCpuGhz) }}
+                    {{ form_widget(computerForm.frecuenciaCpuGhz, {attr: {placeholder: 'Ej. 3.60'}}) }}
+                    {{ form_errors(computerForm.frecuenciaCpuGhz) }}
+                </div>
+            </div>
+
+            <div class="ca-form-section"><i class="bi bi-device-hdd me-1"></i>Memoria y almacenamiento</div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-4">
+                    {{ form_label(computerForm.ramGb) }}
+                    {{ form_widget(computerForm.ramGb, {attr: {placeholder: 'Ej. 16'}}) }}
+                    {{ form_errors(computerForm.ramGb) }}
+                </div>
+                <div class="col-sm-4">
+                    {{ form_label(computerForm.discoCapacidadGb) }}
+                    {{ form_widget(computerForm.discoCapacidadGb, {attr: {placeholder: 'Ej. 512'}}) }}
+                    {{ form_errors(computerForm.discoCapacidadGb) }}
+                </div>
+                <div class="col-sm-4">
+                    {{ form_label(computerForm.tipoDisco) }}
+                    {{ form_widget(computerForm.tipoDisco) }}
+                    {{ form_errors(computerForm.tipoDisco) }}
+                </div>
+            </div>
+
+            <div class="ca-form-section"><i class="bi bi-window-stack me-1"></i>Software</div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    {{ form_label(computerForm.sistemaOperativo) }}
+                    {{ form_widget(computerForm.sistemaOperativo) }}
+                    {{ form_errors(computerForm.sistemaOperativo) }}
+                </div>
+                <div class="col-sm-6">
+                    {{ form_label(computerForm.versionSO) }}
+                    {{ form_widget(computerForm.versionSO) }}
+                    {{ form_errors(computerForm.versionSO) }}
+                </div>
+            </div>
+
+            <div class="ca-form-section"><i class="bi bi-hdd-rack me-1"></i>Forma y red</div>
+            <div class="row g-3">
+                <div class="col-sm-4">
+                    {{ form_label(computerForm.factorFormato) }}
+                    {{ form_widget(computerForm.factorFormato) }}
+                    {{ form_errors(computerForm.factorFormato) }}
+                </div>
+                <div class="col-sm-4">
+                    {{ form_label(computerForm.direccionMac) }}
+                    {{ form_widget(computerForm.direccionMac) }}
+                    {{ form_errors(computerForm.direccionMac) }}
+                </div>
+                <div class="col-sm-4">
+                    {{ form_label(computerForm.ip) }}
+                    {{ form_widget(computerForm.ip) }}
+                    {{ form_errors(computerForm.ip) }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# ── Impresora ───────────────────────────────────── #}
+    <div id="detail-panel-printer" class="detail-panel ca-card mt-4" style="display:none;">
+        <div class="ca-card-header">
+            <span><i class="bi bi-printer me-2" style="color:var(--ca-accent);"></i>Detalle técnico · Impresora</span>
+        </div>
+        <div class="ca-card-body">
+            {{ form_errors(printerForm) }}
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    {{ form_label(printerForm.tecnologia) }}
+                    {{ form_widget(printerForm.tecnologia) }}
+                    {{ form_errors(printerForm.tecnologia) }}
+                </div>
+                <div class="col-sm-6">
+                    {{ form_label(printerForm.modeloCartucho) }}
+                    {{ form_widget(printerForm.modeloCartucho) }}
+                    {{ form_errors(printerForm.modeloCartucho) }}
+                </div>
+            </div>
+
+            <div class="ca-form-section"><i class="bi bi-toggles me-1"></i>Características</div>
+            <div class="row g-2">
+                {% for fieldName in ['esColor', 'duplex', 'redEnabled', 'wifiEnabled'] %}
+                    {% set field = printerForm[fieldName] %}
+                    <div class="col-sm-6">
+                        <div class="ca-switch-row">
+                            <input type="hidden" name="{{ field.vars.full_name }}" value="0">
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch"
+                                       id="{{ field.vars.id }}" name="{{ field.vars.full_name }}"
+                                       value="1" {{ field.vars.checked ? 'checked' : '' }}>
+                                <label class="form-check-label" for="{{ field.vars.id }}">
+                                    {{ field.vars.label }}
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {# ── Tablet ──────────────────────────────────────── #}
+    <div id="detail-panel-tablet" class="detail-panel ca-card mt-4" style="display:none;">
+        <div class="ca-card-header">
+            <span><i class="bi bi-tablet me-2" style="color:var(--ca-accent);"></i>Detalle técnico · Tablet</span>
+        </div>
+        <div class="ca-card-body">
+            {{ form_errors(tabletForm) }}
+
+            <div class="ca-form-section"><i class="bi bi-cpu me-1"></i>Hardware</div>
+            <div class="mb-3">
+                {{ form_label(tabletForm.procesador) }}
+                {{ form_widget(tabletForm.procesador) }}
+                {{ form_errors(tabletForm.procesador) }}
+            </div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-4">
+                    {{ form_label(tabletForm.ramGb) }}
+                    {{ form_widget(tabletForm.ramGb, {attr: {placeholder: 'Ej. 8'}}) }}
+                    {{ form_errors(tabletForm.ramGb) }}
+                </div>
+                <div class="col-sm-4">
+                    {{ form_label(tabletForm.almacenamientoGb) }}
+                    {{ form_widget(tabletForm.almacenamientoGb, {attr: {placeholder: 'Ej. 256'}}) }}
+                    {{ form_errors(tabletForm.almacenamientoGb) }}
+                </div>
+                <div class="col-sm-4">
+                    {{ form_label(tabletForm.tamanoPantallaInches) }}
+                    {{ form_widget(tabletForm.tamanoPantallaInches, {attr: {placeholder: 'Ej. 10.9'}}) }}
+                    {{ form_errors(tabletForm.tamanoPantallaInches) }}
+                </div>
+            </div>
+
+            <div class="ca-form-section"><i class="bi bi-window-stack me-1"></i>Software</div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    {{ form_label(tabletForm.sistemaOperativo) }}
+                    {{ form_widget(tabletForm.sistemaOperativo) }}
+                    {{ form_errors(tabletForm.sistemaOperativo) }}
+                </div>
+                <div class="col-sm-6">
+                    {{ form_label(tabletForm.versionSO) }}
+                    {{ form_widget(tabletForm.versionSO) }}
+                    {{ form_errors(tabletForm.versionSO) }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# ── Servidor ────────────────────────────────────── #}
+    <div id="detail-panel-server" class="detail-panel ca-card mt-4" style="display:none;">
+        <div class="ca-card-header">
+            <span><i class="bi bi-server me-2" style="color:var(--ca-accent);"></i>Detalle técnico · Servidor</span>
+        </div>
+        <div class="ca-card-body">
+            {{ form_errors(serverForm) }}
+
+            <div class="ca-form-section"><i class="bi bi-cpu me-1"></i>Procesador</div>
+            <div class="mb-3">
+                {{ form_label(serverForm.procesador) }}
+                {{ form_widget(serverForm.procesador) }}
+                {{ form_errors(serverForm.procesador) }}
+            </div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    {{ form_label(serverForm.cantidadProcesadores) }}
+                    {{ form_widget(serverForm.cantidadProcesadores, {attr: {placeholder: 'Ej. 2'}}) }}
+                    {{ form_errors(serverForm.cantidadProcesadores) }}
+                </div>
+                <div class="col-sm-6">
+                    {{ form_label(serverForm.nucleosPorProcesador) }}
+                    {{ form_widget(serverForm.nucleosPorProcesador, {attr: {placeholder: 'Ej. 16'}}) }}
+                    {{ form_errors(serverForm.nucleosPorProcesador) }}
+                </div>
+            </div>
+
+            <div class="ca-form-section"><i class="bi bi-device-hdd me-1"></i>Memoria y almacenamiento</div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-4">
+                    {{ form_label(serverForm.ramGb) }}
+                    {{ form_widget(serverForm.ramGb, {attr: {placeholder: 'Ej. 128'}}) }}
+                    {{ form_errors(serverForm.ramGb) }}
+                </div>
+                <div class="col-sm-4">
+                    {{ form_label(serverForm.configuracionDisco) }}
+                    {{ form_widget(serverForm.configuracionDisco, {attr: {placeholder: 'Ej. RAID-5'}}) }}
+                    {{ form_errors(serverForm.configuracionDisco) }}
+                </div>
+                <div class="col-sm-4">
+                    {{ form_label(serverForm.capacidadTotalDiscoGb) }}
+                    {{ form_widget(serverForm.capacidadTotalDiscoGb, {attr: {placeholder: 'Ej. 4096'}}) }}
+                    {{ form_errors(serverForm.capacidadTotalDiscoGb) }}
+                </div>
+            </div>
+
+            <div class="ca-form-section"><i class="bi bi-hdd-rack me-1"></i>Chasis</div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    {{ form_label(serverForm.factorFormato) }}
+                    {{ form_widget(serverForm.factorFormato) }}
+                    {{ form_errors(serverForm.factorFormato) }}
+                </div>
+                <div class="col-sm-6">
+                    {{ form_label(serverForm.unidadesRack) }}
+                    {{ form_widget(serverForm.unidadesRack, {attr: {placeholder: 'Ej. 2'}}) }}
+                    {{ form_errors(serverForm.unidadesRack) }}
+                </div>
+            </div>
+
+            <div class="ca-form-section"><i class="bi bi-window-stack me-1"></i>Software</div>
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    {{ form_label(serverForm.sistemaOperativo) }}
+                    {{ form_widget(serverForm.sistemaOperativo) }}
+                    {{ form_errors(serverForm.sistemaOperativo) }}
+                </div>
+                <div class="col-sm-6">
+                    {{ form_label(serverForm.versionSO) }}
+                    {{ form_widget(serverForm.versionSO) }}
+                    {{ form_errors(serverForm.versionSO) }}
+                </div>
+            </div>
+
+            <div class="ca-form-section"><i class="bi bi-ethernet me-1"></i>Red</div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    {{ form_label(serverForm.ip) }}
+                    {{ form_widget(serverForm.ip) }}
+                    {{ form_errors(serverForm.ip) }}
+                </div>
+                <div class="col-sm-6">
+                    {{ form_label(serverForm.ipGestion) }}
+                    {{ form_widget(serverForm.ipGestion) }}
+                    {{ form_errors(serverForm.ipGestion) }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+(function () {
+    function initDetailPanels() {
+        const select = document.getElementById('asset_tipoEquipo');
+        if (!select) return;
+
+        const panels   = document.querySelectorAll('.detail-panel');
+        const panelMap = {
+            computer: document.getElementById('detail-panel-computer'),
+            printer:  document.getElementById('detail-panel-printer'),
+            tablet:   document.getElementById('detail-panel-tablet'),
+            server:   document.getElementById('detail-panel-server'),
+        };
+
+        function showPanel(categoria) {
+            panels.forEach(p => p.style.display = 'none');
+            if (categoria && panelMap[categoria]) {
+                panelMap[categoria].style.display = '';
+            }
+        }
+
+        function currentCategoria() {
+            const opt = select.options[select.selectedIndex];
+            return opt ? (opt.dataset.categoria || '') : '';
+        }
+
+        /* evitar listeners duplicados en navegaciones Turbo */
+        if (select._caHandler) select.removeEventListener('change', select._caHandler);
+        select._caHandler = () => showPanel(currentCategoria());
+        select.addEventListener('change', select._caHandler);
+
+        showPanel(currentCategoria());
+    }
+
+    /* turbo:load cubre navegación SPA y carga inicial con Turbo */
+    document.addEventListener('turbo:load', initDetailPanels);
+    /* fallback para cuando Turbo no está presente */
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDetailPanels);
+    } else {
+        initDetailPanels();
+    }
+})();
+</script>

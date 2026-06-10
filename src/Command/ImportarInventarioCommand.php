@@ -2,13 +2,12 @@
 
 namespace App\Command;
 
-use App\Entity\Equipament;
+use App\Entity\Asset;
 use App\Entity\EstadoEquipo;
 use App\Entity\Location;
 use App\Entity\Marca;
 use App\Entity\Persona;
 use App\Entity\TipoEquipo;
-use App\Entity\TipoPersona;
 use Doctrine\ORM\EntityManagerInterface;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -90,14 +89,6 @@ class ImportarInventarioCommand extends Command
             return Command::FAILURE;
         }
 
-        // Tipo de persona por defecto
-        $tipoPersonaDefault = $this->em->getRepository(TipoPersona::class)->findOneBy([]);
-
-        if (!$tipoPersonaDefault) {
-            $io->error('No hay tipos de persona. Créalos primero en el catálogo.');
-            return Command::FAILURE;
-        }
-
         $spreadsheet = IOFactory::load($archivo);
         $sheet       = $spreadsheet->getActiveSheet();
         $rows        = $sheet->toArray();
@@ -174,9 +165,7 @@ class ImportarInventarioCommand extends Command
                     $persona = new Persona();
                     $persona->setNombre($partes['nombre']);
                     $persona->setApellidos($partes['apellidos']);
-                    $persona->setCargo($partes['cargo']);
                     $persona->setActivo(true);
-                    $persona->setTipoPersona($tipoPersonaDefault);
                     $this->em->persist($persona);
                     $this->em->flush();
                     $contPersonas++;
@@ -186,17 +175,17 @@ class ImportarInventarioCommand extends Command
             // --- EQUIPO ---
             $estado = $tieneResponsable ? $estadoAsignado : $estadoDisponible;
 
-            $equipament = new Equipament();
-            $equipament->setNumeroInventario(!empty($inventario) ? $inventario : null);
-            $equipament->setNumeroSerie(!empty($serie) && $serie !== 'None' ? $serie : null);
-            $equipament->setModelo(!empty($modelo) ? $modelo : null);
-            $equipament->setActivo(true);
-            $equipament->setTipoEquipo($tipoEquipo);
-            $equipament->setEstadoEquipo($estado);
-            $equipament->setMarca($marca);
-            $equipament->setLocation($location);
-            $equipament->setPersona($persona);
-            $this->em->persist($equipament);
+            $asset = new Asset();
+            $asset->setNumeroInventario(!empty($inventario) ? $inventario : null);
+            $asset->setNumeroSerie(!empty($serie) && $serie !== 'None' ? $serie : null);
+            $asset->setModelo(!empty($modelo) ? $modelo : null);
+            $asset->setActivo(true);
+            $asset->setTipoEquipo($tipoEquipo);
+            $asset->setEstadoEquipo($estado);
+            $asset->setMarca($marca);
+            $asset->setLocation($location);
+            $asset->setPersona($persona);
+            $this->em->persist($asset);
             $this->em->flush();
             $contEquipos++;
         }
@@ -217,12 +206,10 @@ class ImportarInventarioCommand extends Command
     {
         $prefijos = ['Dr.', 'Dra.', 'Ing.', 'Lic.', 'M.A.', 'Mtra.', 'Mtro.', 'Biol.', 'L.C.', 'L.D.G.D.', 'L.L.L.H.'];
 
-        $cargo  = '';
         $nombre = $nombreCompleto;
 
         foreach ($prefijos as $prefijo) {
             if (str_starts_with($nombreCompleto, $prefijo)) {
-                $cargo  = $prefijo;
                 $nombre = trim(substr($nombreCompleto, strlen($prefijo)));
                 break;
             }
@@ -244,7 +231,6 @@ class ImportarInventarioCommand extends Command
         }
 
         return [
-            'cargo'     => $cargo,
             'nombre'    => $nombre,
             'apellidos' => $apellidos,
         ];

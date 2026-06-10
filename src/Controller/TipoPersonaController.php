@@ -16,10 +16,20 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class TipoPersonaController extends AbstractController
 {
     #[Route(name: 'app_tipo_persona_index', methods: ['GET'])]
-    public function index(TipoPersonaRepository $tipoPersonaRepository): Response
+    public function index(Request $request, TipoPersonaRepository $tipoPersonaRepository): Response
     {
+        $q    = trim($request->query->getString('q', ''));
+        $page = max(1, $request->query->getInt('page', 1));
+
+        $result = $tipoPersonaRepository->search($q, $page);
+
         return $this->render('tipo_persona/index.html.twig', [
-            'tipo_personas' => $tipoPersonaRepository->findAll(),
+            'tipo_personas' => $result['items'],
+            'total'         => $result['total'],
+            'page'          => $result['page'],
+            'totalPages'    => $result['totalPages'],
+            'perPage'       => $result['perPage'],
+            'q'             => $q,
         ]);
     }
 
@@ -32,10 +42,14 @@ final class TipoPersonaController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($tipoPersona);
-            $entityManager->flush();
-            $this->addFlash('success', 'Tipo de persona creada correctamente.');
-            return $this->redirectToRoute('app_tipo_persona_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->persist($tipoPersona);
+                $entityManager->flush();
+                $this->addFlash('success', 'Tipo de persona creado correctamente.');
+                return $this->redirectToRoute('app_tipo_persona_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar el tipo de persona. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('tipo_persona/new.html.twig', [
@@ -56,13 +70,17 @@ final class TipoPersonaController extends AbstractController
     #[IsGranted('ROLE_ADMIN')]
     public function edit(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] TipoPersona $tipoPersona, EntityManagerInterface $entityManager): Response
     {
-        $form = $this->createForm(TipoPersonaType::class, $tipoPersona);
+        $form = $this->createForm(TipoPersonaType::class, $tipoPersona, ['is_edit' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
-                $this->addFlash('success', 'Tipo de persona editada correctamente.');
-            return $this->redirectToRoute('app_tipo_persona_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->flush();
+                $this->addFlash('success', 'Tipo de persona actualizado correctamente.');
+                return $this->redirectToRoute('app_tipo_persona_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar el tipo de persona. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('tipo_persona/edit.html.twig', [
@@ -76,9 +94,15 @@ final class TipoPersonaController extends AbstractController
     public function delete(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] TipoPersona $tipoPersona, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$tipoPersona->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($tipoPersona);
-            $entityManager->flush();
-            $this->addFlash('success', 'Tipo de persona eliminada correctamente.');
+            try {
+                $entityManager->remove($tipoPersona);
+                $entityManager->flush();
+                $this->addFlash('success', 'Tipo de persona eliminado correctamente.');
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se puede eliminar el tipo de persona porque tiene personas asociadas.');
+            }
+        } else {
+            $this->addFlash('error', 'Acción no válida. Por favor, inténtalo de nuevo.');
         }
         return $this->redirectToRoute('app_tipo_persona_index', [], Response::HTTP_SEE_OTHER);
     }

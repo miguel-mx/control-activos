@@ -1,0 +1,32 @@
+{% for field in form %}
+    {% if field.vars.name == 'activo' %}
+        <div class="mb-3">
+            <label class="form-label">Estado</label>
+            <div class="form-check form-switch mt-1">
+                <input type="hidden" name="{{ field.vars.full_name }}" value="0">
+                <input class="form-check-input" type="checkbox" role="switch"
+                       id="{{ field.vars.id }}" name="{{ field.vars.full_name }}"
+                       value="{{ field.vars.value }}" {{ field.vars.checked ? 'checked' : '' }}>
+                <label class="form-check-label" for="{{ field.vars.id }}">Activo</label>
+            </div>
+        </div>
+    {% elseif field.vars.name == 'photoFile' %}
+        <div class="mb-3">
+            <label class="form-label">Foto del activo</label>
+            {% if form.vars.data.photoFilename is defined and form.vars.data.photoFilename %}
+                <div class="mb-2">
+                    <img src="{{ asset('uploads/assets/' ~ form.vars.data.photoFilename) }}"
+                         alt="Foto actual"
+                         class="rounded"
+                         style="width:180px;height:180px;object-fit:cover;">
+                    <div class="form-text">Sube una nueva imagen para reemplazarla.</div>
+                </div>
+            {% endif %}
+            {{ form_widget(field) }}
+            {{ form_errors(field) }}
+            <div class="form-text">JPEG, PNG o WebP · máx. 5 MB. Se redimensionará a 180×180 px.</div>
+        </div>
+    {% else %}
+        {{ form_row(field) }}
+    {% endif %}
+{% endfor %}

@@ -3,6 +3,7 @@ namespace App\Form;
 
 use App\Entity\SystemUser;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
@@ -29,12 +30,16 @@ class SystemUserType extends AbstractType
                 'expanded' => false,
                 'mapped'   => false,
             ])
-            ->add('activo')
         ;
 
         if ($esNuevo) {
             $builder->add('password', PasswordType::class, [
                 'label' => 'Contraseña',
+            ]);
+        } else {
+            $builder->add('activo', CheckboxType::class, [
+                'required' => false,
+                'label'    => 'Activo',
             ]);
         }
     }

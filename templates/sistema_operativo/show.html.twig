@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ sistema.nombre }}{% endblock %}
+{% block page_title %}{{ sistema.nombre }}{% endblock %}
+
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_sistema_operativo_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Sistemas operativos</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Detalle</span>
+    </div>
+{% endblock %}
+
+{% block topbar_actions %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_sistema_operativo_edit', {'slug': sistema.slug}) }}"
+           class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+           style="height:32px; padding:0 12px;">
+            <i class="bi bi-pencil"></i>Editar
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block body %}
+<div id="panel-content">
+
+    <div class="ca-card mb-3">
+        <div class="ca-card-body">
+            <div class="d-flex align-items-center gap-3">
+                <div class="flex-shrink-0 d-flex align-items-center justify-content-center"
+                     style="width:48px;height:48px;background:var(--ca-accent-soft);border-radius:12px;">
+                    <i class="bi bi-laptop" style="font-size:22px;color:var(--ca-accent);"></i>
+                </div>
+                <div>
+                    <div style="font-size:1.1rem;font-weight:600;line-height:1.2;">{{ sistema.nombre }}</div>
+                    <div class="mt-1">
+                        {% if sistema.activo %}<span class="ca-pill activo"><span class="dot"></span>Activo</span>
+                        {% else %}<span class="ca-pill inactivo"><span class="dot"></span>Inactivo</span>{% endif %}
+                    </div>
+                </div>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_sistema_operativo_edit', {'slug': sistema.slug}) }}"
+                       class="btn btn-outline-secondary btn-sm ms-auto d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-pencil"></i>Editar
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if sistema.versiones|length > 0 %}
+    <div class="ca-card mb-3">
+        <div class="ca-card-header">
+            <span>Versiones</span>
+            <span class="ca-pill activo" style="font-size:11px;"><span class="dot"></span>{{ sistema.versiones|length }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="ca-table">
+                <thead><tr><th>Versión</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                {% for version in sistema.versiones %}
+                    <tr>
+                        <td class="fw-medium">{{ version.nombre }}</td>
+                        <td>
+                            {% if version.activo %}<span class="ca-pill activo"><span class="dot"></span>Activo</span>
+                            {% else %}<span class="ca-pill inactivo"><span class="dot"></span>Inactivo</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <a href="{{ path('app_version_so_edit', {'id': version.id}) }}" class="ca-action-btn secondary" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="d-flex align-items-center justify-content-between">
+        <a href="{{ path('app_sistema_operativo_index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+        {% if is_granted('ROLE_ADMIN') %}{{ include('sistema_operativo/_delete_form.html.twig') }}{% endif %}
+    </div>
+
+</div>
+{% endblock %}

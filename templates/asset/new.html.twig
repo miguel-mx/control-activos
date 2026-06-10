@@ -1,0 +1,195 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nuevo activo{% endblock %}
+{% block page_title %}Nuevo activo{% endblock %}
+
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_asset_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Activos</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Nuevo</span>
+    </div>
+{% endblock %}
+
+{% block body %}
+{{ form_start(form) }}
+<div class="row g-4 align-items-start">
+
+    {# ── Columna principal: qué es el equipo ── #}
+    <div class="col-lg-7">
+
+        <div class="ca-card mb-4">
+            <div class="ca-card-header">
+                <span><i class="bi bi-tag me-2" style="color:var(--ca-accent);"></i>Identificación</span>
+            </div>
+            <div class="ca-card-body">
+
+                {# Tipo — primer campo porque condiciona los campos técnicos #}
+                <div class="mb-4">
+                    {{ form_label(form.tipoEquipo, 'Tipo de equipo') }}
+                    <div class="row">
+                        <div class="col-sm-8">
+                            {{ form_widget(form.tipoEquipo) }}
+                            {{ form_errors(form.tipoEquipo) }}
+                        </div>
+                    </div>
+                    <div class="form-text mt-1">
+                        <i class="bi bi-arrow-down me-1"></i>Al seleccionar un tipo aparecerán los campos técnicos correspondientes debajo.
+                    </div>
+                </div>
+
+                {# N° inventario + N° serie #}
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        {{ form_label(form.numeroInventario, 'N° de inventario') }}
+                        {{ form_widget(form.numeroInventario, {attr: {placeholder: 'Ej. INV-2024-001', autofocus: 'autofocus'}}) }}
+                        {{ form_errors(form.numeroInventario) }}
+                    </div>
+                    <div class="col-sm-6">
+                        {{ form_label(form.numeroSerie, 'N° de serie') }}
+                        {{ form_widget(form.numeroSerie, {attr: {placeholder: 'Ej. SN-123456'}}) }}
+                        {{ form_errors(form.numeroSerie) }}
+                    </div>
+                </div>
+
+                {# Marca + Modelo #}
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        {{ form_label(form.marca) }}
+                        {{ form_widget(form.marca) }}
+                        {{ form_errors(form.marca) }}
+                    </div>
+                    <div class="col-sm-6">
+                        {{ form_label(form.modelo) }}
+                        {{ form_widget(form.modelo, {attr: {placeholder: 'Ej. ThinkPad X1 Carbon'}}) }}
+                        {{ form_errors(form.modelo) }}
+                    </div>
+                </div>
+
+                {# Observaciones #}
+                <div>
+                    {{ form_label(form.observaciones) }}
+                    {{ form_widget(form.observaciones, {attr: {placeholder: 'Notas adicionales, historial, condición actual…', rows: 3}}) }}
+                    {{ form_errors(form.observaciones) }}
+                </div>
+
+            </div>
+        </div>
+
+        {# Especificaciones técnicas — aparece cuando el tipo lo requiere #}
+        {{ include('asset/_detail_form.html.twig') }}
+
+    </div>
+
+    {# ── Barra lateral: quién lo tiene, dónde está, cuándo se compró ── #}
+    <div class="col-lg-5">
+        <div class="ca-form-sidebar">
+
+            {# Acciones #}
+            <div class="ca-card mb-4">
+                <div class="ca-card-body">
+                    <button type="submit" class="btn btn-primary fw-medium w-100">
+                        <i class="bi bi-check-lg me-1"></i>Guardar activo
+                    </button>
+                    <a href="{{ path('app_asset_index') }}"
+                       class="btn btn-outline-secondary btn-sm w-100 mt-2 text-center">
+                        <i class="bi bi-x me-1"></i>Cancelar
+                    </a>
+                </div>
+            </div>
+
+            {# Foto #}
+            <div class="ca-card mb-4">
+                <div class="ca-card-header">
+                    <span><i class="bi bi-camera me-2" style="color:var(--ca-accent);"></i>Foto</span>
+                </div>
+                <div class="ca-card-body">
+                    <label for="{{ form.photoFile.vars.id }}" class="ca-upload-zone d-block">
+                        <img id="photo-preview" src="" alt="" class="ca-upload-preview d-none">
+                        <i class="bi bi-cloud-upload ca-upload-icon" id="photo-icon"></i>
+                        <p class="ca-upload-hint" id="photo-hint">Haz clic para seleccionar</p>
+                        <p class="form-text mb-0">JPEG, PNG o WebP · máx. 5 MB</p>
+                    </label>
+                    <div class="d-none">{{ form_widget(form.photoFile) }}</div>
+                    {{ form_errors(form.photoFile) }}
+                </div>
+            </div>
+
+            {# Asignación: quién lo usa y dónde está #}
+            <div class="ca-card mb-4">
+                <div class="ca-card-header">
+                    <span><i class="bi bi-person-badge me-2" style="color:var(--ca-accent);"></i>Asignación</span>
+                </div>
+                <div class="ca-card-body">
+                    <div class="mb-3">
+                        {{ form_label(form.estadoEquipo, 'Estado') }}
+                        {{ form_widget(form.estadoEquipo) }}
+                        {{ form_errors(form.estadoEquipo) }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_label(form.persona, 'Encargado') }}
+                        {{ form_widget(form.persona) }}
+                        {{ form_errors(form.persona) }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_label(form.tipoPersona) }}
+                        {{ form_widget(form.tipoPersona) }}
+                        {{ form_errors(form.tipoPersona) }}
+                    </div>
+                    <div>
+                        {{ form_label(form.location, 'Ubicación') }}
+                        {{ form_widget(form.location) }}
+                        {{ form_errors(form.location) }}
+                    </div>
+                </div>
+            </div>
+
+            {# Comercial: fechas de compra y garantía #}
+            <div class="ca-card">
+                <div class="ca-card-header">
+                    <span><i class="bi bi-calendar3 me-2" style="color:var(--ca-accent);"></i>Comercial</span>
+                </div>
+                <div class="ca-card-body">
+                    <div class="mb-3">
+                        {{ form_label(form.fechaCompra) }}
+                        {{ form_widget(form.fechaCompra) }}
+                        {{ form_errors(form.fechaCompra) }}
+                    </div>
+                    <div>
+                        {{ form_label(form.fechaVencimientoGarantia) }}
+                        {{ form_widget(form.fechaVencimientoGarantia) }}
+                        {{ form_errors(form.fechaVencimientoGarantia) }}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const input   = document.getElementById('{{ form.photoFile.vars.id }}');
+    const preview = document.getElementById('photo-preview');
+    const icon    = document.getElementById('photo-icon');
+    const hint    = document.getElementById('photo-hint');
+
+    if (input) {
+        input.addEventListener('change', function () {
+            const file = this.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                preview.src = e.target.result;
+                preview.classList.remove('d-none');
+                icon.classList.add('d-none');
+                hint.textContent = file.name;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+})();
+</script>
+
+{{ form_end(form, {'render_rest': false}) }}
+{% endblock %}

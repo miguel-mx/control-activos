@@ -1,0 +1,236 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Editar · {{ asset.numeroInventario }}{% endblock %}
+{% block page_title %}Editar activo{% endblock %}
+
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_asset_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Activos</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <a href="{{ path('app_asset_show', {'slug': asset.slug}) }}" class="text-decoration-none" style="color:var(--ca-muted);">{{ asset.numeroInventario }}</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Editar</span>
+    </div>
+{% endblock %}
+
+{% block body %}
+{{ form_start(form) }}
+<div class="row g-4 align-items-start">
+
+    {# ── Columna principal: qué es el equipo ── #}
+    <div class="col-lg-7">
+
+        <div class="ca-card mb-4">
+            <div class="ca-card-header">
+                <span><i class="bi bi-tag me-2" style="color:var(--ca-accent);"></i>Identificación</span>
+            </div>
+            <div class="ca-card-body">
+
+                {# Tipo — primer campo porque condiciona los campos técnicos #}
+                <div class="mb-4">
+                    {{ form_label(form.tipoEquipo, 'Tipo de equipo') }}
+                    <div class="row">
+                        <div class="col-sm-8">
+                            {{ form_widget(form.tipoEquipo) }}
+                            {{ form_errors(form.tipoEquipo) }}
+                        </div>
+                    </div>
+                    <div class="form-text mt-1">
+                        <i class="bi bi-arrow-down me-1"></i>Al cambiar el tipo aparecerán los campos técnicos correspondientes debajo.
+                    </div>
+                </div>
+
+                {# N° inventario + N° serie #}
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        {{ form_label(form.numeroInventario, 'N° de inventario') }}
+                        {{ form_widget(form.numeroInventario) }}
+                        {{ form_errors(form.numeroInventario) }}
+                    </div>
+                    <div class="col-sm-6">
+                        {{ form_label(form.numeroSerie, 'N° de serie') }}
+                        {{ form_widget(form.numeroSerie) }}
+                        {{ form_errors(form.numeroSerie) }}
+                    </div>
+                </div>
+
+                {# Marca + Modelo #}
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        {{ form_label(form.marca) }}
+                        {{ form_widget(form.marca) }}
+                        {{ form_errors(form.marca) }}
+                    </div>
+                    <div class="col-sm-6">
+                        {{ form_label(form.modelo) }}
+                        {{ form_widget(form.modelo) }}
+                        {{ form_errors(form.modelo) }}
+                    </div>
+                </div>
+
+                {# Observaciones #}
+                <div>
+                    {{ form_label(form.observaciones) }}
+                    {{ form_widget(form.observaciones, {attr: {rows: 3}}) }}
+                    {{ form_errors(form.observaciones) }}
+                </div>
+
+            </div>
+        </div>
+
+        {# Especificaciones técnicas — aparece cuando el tipo lo requiere #}
+        {{ include('asset/_detail_form.html.twig') }}
+
+    </div>
+
+    {# ── Barra lateral: quién lo tiene, dónde está, cuándo se compró ── #}
+    <div class="col-lg-5">
+        <div class="ca-form-sidebar">
+
+            {# Acciones #}
+            <div class="ca-card mb-4">
+                <div class="ca-card-body">
+                    {# Toggle activo — estado del registro #}
+                    <div class="d-flex align-items-center justify-content-between mb-3 px-3 py-2 rounded"
+                         style="background:var(--ca-bg); border:1px solid var(--ca-border);">
+                        <span style="font-size:13px;">Activo en el sistema</span>
+                        <div class="form-check form-switch mb-0">
+                            <input type="hidden" name="{{ form.activo.vars.full_name }}" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch"
+                                   id="{{ form.activo.vars.id }}"
+                                   name="{{ form.activo.vars.full_name }}"
+                                   value="1" {{ form.activo.vars.checked ? 'checked' : '' }}>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary fw-medium w-100">
+                        <i class="bi bi-check-lg me-1"></i>Guardar cambios
+                    </button>
+                    <a href="{{ path('app_asset_show', {'slug': asset.slug}) }}"
+                       class="btn btn-outline-secondary btn-sm w-100 mt-2 text-center">
+                        <i class="bi bi-arrow-left me-1"></i>Volver al detalle
+                    </a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <hr style="border-color:var(--ca-border); margin:12px 0;">
+                        <button type="submit" form="ca-delete-form"
+                                class="btn btn-outline-danger btn-sm w-100"
+                                onclick="return confirm('¿Eliminar este activo? Esta acción no se puede deshacer.')">
+                            <i class="bi bi-trash me-1"></i>Eliminar activo
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# Foto #}
+            <div class="ca-card mb-4">
+                <div class="ca-card-header">
+                    <span><i class="bi bi-camera me-2" style="color:var(--ca-accent);"></i>Foto</span>
+                </div>
+                <div class="ca-card-body">
+                    {% if form.vars.data.photoFilename %}
+                        <div class="text-center mb-3">
+                            <img id="photo-preview"
+                                 src="{{ asset('uploads/assets/' ~ form.vars.data.photoFilename) }}"
+                                 alt="Foto actual" class="rounded"
+                                 style="width:140px;height:140px;object-fit:cover;border:1px solid var(--ca-border);">
+                            <p class="form-text mt-2 mb-2" id="photo-hint">Sube una nueva para reemplazarla</p>
+                        </div>
+                        {{ form_widget(form.photoFile) }}
+                    {% else %}
+                        <label for="{{ form.photoFile.vars.id }}" class="ca-upload-zone d-block mb-2">
+                            <img id="photo-preview" src="" alt="" class="ca-upload-preview d-none">
+                            <i class="bi bi-cloud-upload ca-upload-icon" id="photo-icon"></i>
+                            <p class="ca-upload-hint" id="photo-hint">Haz clic para seleccionar</p>
+                            <p class="form-text mb-0">JPEG, PNG o WebP · máx. 5 MB</p>
+                        </label>
+                        <div class="visually-hidden">{{ form_widget(form.photoFile) }}</div>
+                    {% endif %}
+                    {{ form_errors(form.photoFile) }}
+                </div>
+            </div>
+
+            {# Asignación: quién lo usa y dónde está #}
+            <div class="ca-card mb-4">
+                <div class="ca-card-header">
+                    <span><i class="bi bi-person-badge me-2" style="color:var(--ca-accent);"></i>Asignación</span>
+                </div>
+                <div class="ca-card-body">
+                    <div class="mb-3">
+                        {{ form_label(form.estadoEquipo, 'Estado') }}
+                        {{ form_widget(form.estadoEquipo) }}
+                        {{ form_errors(form.estadoEquipo) }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_label(form.persona, 'Encargado') }}
+                        {{ form_widget(form.persona) }}
+                        {{ form_errors(form.persona) }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form_label(form.tipoPersona) }}
+                        {{ form_widget(form.tipoPersona) }}
+                        {{ form_errors(form.tipoPersona) }}
+                    </div>
+                    <div>
+                        {{ form_label(form.location, 'Ubicación') }}
+                        {{ form_widget(form.location) }}
+                        {{ form_errors(form.location) }}
+                    </div>
+                </div>
+            </div>
+
+            {# Comercial: fechas de compra y garantía #}
+            <div class="ca-card">
+                <div class="ca-card-header">
+                    <span><i class="bi bi-calendar3 me-2" style="color:var(--ca-accent);"></i>Comercial</span>
+                </div>
+                <div class="ca-card-body">
+                    <div class="mb-3">
+                        {{ form_label(form.fechaCompra) }}
+                        {{ form_widget(form.fechaCompra) }}
+                        {{ form_errors(form.fechaCompra) }}
+                    </div>
+                    <div>
+                        {{ form_label(form.fechaVencimientoGarantia) }}
+                        {{ form_widget(form.fechaVencimientoGarantia) }}
+                        {{ form_errors(form.fechaVencimientoGarantia) }}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const input   = document.getElementById('{{ form.photoFile.vars.id }}');
+    const preview = document.getElementById('photo-preview');
+    const icon    = document.getElementById('photo-icon');
+    const hint    = document.getElementById('photo-hint');
+
+    if (input) {
+        input.addEventListener('change', function () {
+            const file = this.files[0];
+            if (!file || !preview) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                preview.src = e.target.result;
+                preview.classList.remove('d-none');
+                if (icon) icon.classList.add('d-none');
+                if (hint) hint.textContent = file.name;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+})();
+</script>
+
+{{ form_end(form, {'render_rest': false}) }}
+
+{% if is_granted('ROLE_ADMIN') %}
+<form id="ca-delete-form"
+      method="post"
+      action="{{ path('app_asset_delete', {'slug': asset.slug}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ asset.id) }}">
+</form>
+{% endif %}
+{% endblock %}

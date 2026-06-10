@@ -1,13 +1,31 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit Marca{% endblock %}
+{% block title %}Editar · {{ marca.nombre }}{% endblock %}
+{% block page_title %}Tipos y categorías{% endblock %}
+
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_marca_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Marcas</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Editar</span>
+    </div>
+{% endblock %}
 
 {% block body %}
-    <h1>Edit Marca</h1>
-
-    {{ include('marca/_form.html.twig', {'button_label': 'Update'}) }}
-
-    <a href="{{ path('app_marca_index') }}">back to list</a>
-
-    {{ include('marca/_delete_form.html.twig') }}
+<div class="row">
+    <div class="col-lg-5">
+        <div class="ca-card">
+            <div class="ca-card-header">Editar marca</div>
+            <div class="ca-card-body">
+                {{ include('marca/_form.html.twig', {'button_label': 'Guardar cambios'}) }}
+            </div>
+        </div>
+        <div class="d-flex justify-content-between mt-3">
+            <a href="{{ path('app_marca_index') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Volver
+            </a>
+            {{ include('marca/_delete_form.html.twig') }}
+        </div>
+    </div>
+</div>
 {% endblock %}

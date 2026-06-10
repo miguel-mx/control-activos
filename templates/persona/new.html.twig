@@ -1,11 +1,58 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}New Persona{% endblock %}
+{% block title %}Nueva persona{% endblock %}
+{% block page_title %}Nueva persona{% endblock %}
+
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_persona_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Personas</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Nueva</span>
+    </div>
+{% endblock %}
 
 {% block body %}
-    <h1>Create new Persona</h1>
+{{ form_start(form) }}
+<div class="row g-4 align-items-start">
 
-    {{ include('persona/_form.html.twig') }}
+    <div class="col-lg-7">
+        <div class="ca-card">
+            <div class="ca-card-header">
+                <span><i class="bi bi-person me-2" style="color:var(--ca-accent);"></i>Datos de la persona</span>
+            </div>
+            <div class="ca-card-body">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        {{ form_label(form.nombre, 'Nombre') }}
+                        {{ form_widget(form.nombre) }}
+                        {{ form_errors(form.nombre) }}
+                    </div>
+                    <div class="col-sm-6">
+                        {{ form_label(form.apellidos, 'Apellidos') }}
+                        {{ form_widget(form.apellidos) }}
+                        {{ form_errors(form.apellidos) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <a href="{{ path('app_persona_index') }}">back to list</a>
+    <div class="col-lg-5">
+        <div class="ca-form-sidebar">
+            <div class="ca-card">
+                <div class="ca-card-body">
+                    <button type="submit" class="btn btn-primary fw-medium w-100">
+                        <i class="bi bi-check-lg me-1"></i>Guardar persona
+                    </button>
+                    <a href="{{ path('app_persona_index') }}"
+                       class="btn btn-outline-secondary btn-sm w-100 mt-2 text-center">
+                        <i class="bi bi-x me-1"></i>Cancelar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{{ form_end(form) }}
 {% endblock %}

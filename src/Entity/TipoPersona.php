@@ -26,14 +26,14 @@ class TipoPersona
     private ?bool $activo = true;
 
     /**
-     * @var Collection<int, Persona>
+     * @var Collection<int, Asset>
      */
-    #[ORM\OneToMany(targetEntity: Persona::class, mappedBy: 'tipoPersona')]
-    private Collection $personas;
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'tipoPersona')]
+    private Collection $assets;
 
     public function __construct()
     {
-        $this->personas = new ArrayCollection();
+        $this->assets = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -68,25 +68,25 @@ class TipoPersona
         return $this;
     }
 
-    public function getPersonas(): Collection
+    public function getAssets(): Collection
     {
-        return $this->personas;
+        return $this->assets;
     }
 
-    public function addPersona(Persona $persona): static
+    public function addAsset(Asset $asset): static
     {
-        if (!$this->personas->contains($persona)) {
-            $this->personas->add($persona);
-            $persona->setTipoPersona($this);
+        if (!$this->assets->contains($asset)) {
+            $this->assets->add($asset);
+            $asset->setTipoPersona($this);
         }
         return $this;
     }
 
-    public function removePersona(Persona $persona): static
+    public function removeAsset(Asset $asset): static
     {
-        if ($this->personas->removeElement($persona)) {
-            if ($persona->getTipoPersona() === $this) {
-                $persona->setTipoPersona(null);
+        if ($this->assets->removeElement($asset)) {
+            if ($asset->getTipoPersona() === $this) {
+                $asset->setTipoPersona(null);
             }
         }
         return $this;

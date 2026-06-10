@@ -1,37 +1,102 @@
 {% extends 'base.html.twig' %}
-
-{% block title %}TipoPersona index{% endblock %}
-
+{% block title %}Tipos y categorías{% endblock %}
+{% block page_title %}Tipos y categorías{% endblock %}
+{% block topbar_actions %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_tipo_persona_new') }}"
+           class="btn btn-primary btn-sm fw-medium d-inline-flex align-items-center gap-1"
+           style="height:32px; padding:0 12px; white-space:nowrap;">
+            <i class="bi bi-plus-lg"></i>Nuevo tipo
+        </a>
+    {% endif %}
+{% endblock %}
 {% block body %}
-    <h1>TipoPersona index</h1>
+<div data-controller="detail-panel">
+{{ include('_catalog_subnav.html.twig') }}
+<div class="ca-card">
+    <div class="ca-card-header">
+        <span>Tipos de persona</span>
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>Nombre</th>
-                <th>Activo</th>
-                <th>actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for tipo_persona in tipo_personas %}
-            <tr>
-                <td>{{ tipo_persona.id }}</td>
-                <td>{{ tipo_persona.nombre }}</td>
-                <td>{{ tipo_persona.activo ? 'Yes' : 'No' }}</td>
-                <td>
-                    <a href="{{ path('app_tipo_persona_show', {'slug': tipo_persona.slug}) }}">show</a>
-                    <a href="{{ path('app_tipo_persona_edit', {'slug': tipo_persona.slug}) }}">edit</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="4">no records found</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+        <form method="GET" action="{{ path('app_tipo_persona_index') }}"
+              class="d-flex align-items-center gap-2" style="margin: -4px 0;">
+            <div class="d-flex align-items-center gap-2 px-2"
+                 style="height:32px; background:var(--ca-bg); border:1px solid var(--ca-border); border-radius:7px; min-width:200px;">
+                <i class="bi bi-search" style="font-size:13px; color:var(--ca-faint);"></i>
+                <input type="text" name="q" value="{{ q }}" placeholder="Buscar tipo…"
+                       autocomplete="off" class="border-0 bg-transparent w-100"
+                       style="font-size:13px; outline:none; color:var(--ca-text);" aria-label="Buscar tipos de persona">
+                {% if q %}
+                    <a href="{{ path('app_tipo_persona_index') }}" class="text-decoration-none" style="color:var(--ca-faint);" title="Limpiar">
+                        <i class="bi bi-x-lg" style="font-size:11px;"></i>
+                    </a>
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-outline-secondary btn-sm" style="height:32px; padding:0 10px;">Buscar</button>
+        </form>
+    </div>
 
-    <a href="{{ path('app_tipo_persona_new') }}">Create new</a>
+    {% if q %}
+        <div class="px-3 py-2" style="background:var(--ca-accent-soft); font-size:13px;">
+            <i class="bi bi-search me-1" style="color:var(--ca-accent);"></i>
+            Resultados para <strong>"{{ q }}"</strong>
+            — <a href="{{ path('app_tipo_persona_index') }}" class="text-decoration-none">limpiar filtro</a>
+        </div>
+    {% endif %}
+
+    <div class="table-responsive">
+        <table class="ca-table">
+            <thead><tr><th>Nombre</th><th>Activo</th><th></th></tr></thead>
+            <tbody>
+            {% for tipo_persona in tipo_personas %}
+                <tr>
+                    <td><button class="fw-medium border-0 bg-transparent p-0"
+                               style="color:var(--ca-accent);cursor:pointer;"
+                               data-action="detail-panel#open"
+                               data-url="{{ path('app_tipo_persona_show', {'slug': tipo_persona.slug}) }}"
+                               data-title="{{ tipo_persona.nombre }}">{{ tipo_persona.nombre }}</button></td>
+                    <td>{% if tipo_persona.activo %}<span class="ca-pill activo"><span class="dot"></span>Activo</span>{% else %}<span class="ca-pill inactivo"><span class="dot"></span>Inactivo</span>{% endif %}</td>
+                    <td><div class="d-flex gap-1">
+                        {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_tipo_persona_edit', {'slug': tipo_persona.slug}) }}" class="ca-action-btn secondary"><i class="bi bi-pencil"></i></a>{% endif %}
+                    </div></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="3"><div class="ca-empty"><i class="bi bi-person-lines-fill"></i>
+                    {% if q %}
+                        <h2>Sin resultados para "{{ q }}"</h2>
+                        <a href="{{ path('app_tipo_persona_index') }}" class="btn btn-outline-secondary btn-sm">Ver todos</a>
+                    {% else %}
+                        <h2>Sin tipos registrados</h2>
+                    {% endif %}
+                </div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if totalPages is defined and total > perPage %}
+        <div class="px-3 pb-3">
+            {{ include('_pagination.html.twig', {
+                pagination_route: 'app_tipo_persona_index',
+                page: page,
+                totalPages: totalPages,
+                total: total,
+                perPage: perPage,
+                q: q
+            }) }}
+        </div>
+    {% endif %}
+</div>
+{# Offcanvas panel #}
+<div class="offcanvas offcanvas-end"
+     style="width:560px;"
+     tabindex="-1"
+     id="detail-panel-tipo-persona"
+     data-detail-panel-target="panel">
+    <div class="offcanvas-header" style="border-bottom:1px solid var(--ca-border); padding:14px 20px;">
+        <h6 class="offcanvas-title fw-semibold mb-0" data-detail-panel-target="title"></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+    </div>
+    <div class="offcanvas-body p-4" data-detail-panel-target="body"></div>
+</div>
+</div>{# /data-controller #}
 {% endblock %}

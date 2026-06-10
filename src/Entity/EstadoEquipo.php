@@ -26,14 +26,14 @@ class EstadoEquipo
     private ?bool $activo = true;
 
     /**
-     * @var Collection<int, Equipament>
+     * @var Collection<int, Asset>
      */
-    #[ORM\OneToMany(targetEntity: Equipament::class, mappedBy: 'estadoEquipo')]
-    private Collection $equipaments;
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'estadoEquipo')]
+    private Collection $assets;
 
     public function __construct()
     {
-        $this->equipaments = new ArrayCollection();
+        $this->assets = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -68,25 +68,25 @@ class EstadoEquipo
         return $this;
     }
 
-    public function getEquipaments(): Collection
+    public function getAssets(): Collection
     {
-        return $this->equipaments;
+        return $this->assets;
     }
 
-    public function addEquipament(Equipament $equipament): static
+    public function addAsset(Asset $asset): static
     {
-        if (!$this->equipaments->contains($equipament)) {
-            $this->equipaments->add($equipament);
-            $equipament->setEstadoEquipo($this);
+        if (!$this->assets->contains($asset)) {
+            $this->assets->add($asset);
+            $asset->setEstadoEquipo($this);
         }
         return $this;
     }
 
-    public function removeEquipament(Equipament $equipament): static
+    public function removeAsset(Asset $asset): static
     {
-        if ($this->equipaments->removeElement($equipament)) {
-            if ($equipament->getEstadoEquipo() === $this) {
-                $equipament->setEstadoEquipo(null);
+        if ($this->assets->removeElement($asset)) {
+            if ($asset->getEstadoEquipo() === $this) {
+                $asset->setEstadoEquipo(null);
             }
         }
         return $this;

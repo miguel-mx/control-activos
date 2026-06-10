@@ -24,14 +24,14 @@ class Marca
     private ?bool $activo = true;
 
     /**
-     * @var Collection<int, Equipament>
+     * @var Collection<int, Asset>
      */
-    #[ORM\OneToMany(targetEntity: Equipament::class, mappedBy: 'marca')]
-    private Collection $equipaments;
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'marca')]
+    private Collection $assets;
 
     public function __construct()
     {
-        $this->equipaments = new ArrayCollection();
+        $this->assets = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -69,29 +69,28 @@ class Marca
     }
 
     /**
-     * @return Collection<int, Equipament>
+     * @return Collection<int, Asset>
      */
-    public function getEquipaments(): Collection
+    public function getAssets(): Collection
     {
-        return $this->equipaments;
+        return $this->assets;
     }
 
-    public function addEquipament(Equipament $equipament): static
+    public function addAsset(Asset $asset): static
     {
-        if (!$this->equipaments->contains($equipament)) {
-            $this->equipaments->add($equipament);
-            $equipament->setMarca($this);
+        if (!$this->assets->contains($asset)) {
+            $this->assets->add($asset);
+            $asset->setMarca($this);
         }
 
         return $this;
     }
 
-    public function removeEquipament(Equipament $equipament): static
+    public function removeAsset(Asset $asset): static
     {
-        if ($this->equipaments->removeElement($equipament)) {
-            // set the owning side to null (unless already changed)
-            if ($equipament->getMarca() === $this) {
-                $equipament->setMarca(null);
+        if ($this->assets->removeElement($asset)) {
+            if ($asset->getMarca() === $this) {
+                $asset->setMarca(null);
             }
         }
 

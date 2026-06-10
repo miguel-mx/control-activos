@@ -1,13 +1,127 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit Location{% endblock %}
+{% block title %}Editar · {{ location.nombre }}{% endblock %}
+{% block page_title %}Editar ubicación{% endblock %}
+
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_location_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Ubicaciones</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <a href="{{ path('app_location_show', {'slug': location.slug}) }}" class="text-decoration-none" style="color:var(--ca-muted);">{{ location.nombre }}</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Editar</span>
+    </div>
+{% endblock %}
 
 {% block body %}
-    <h1>Edit Location</h1>
+{{ form_start(form) }}
+<div class="row g-4 align-items-start">
 
-    {{ include('location/_form.html.twig', {'button_label': 'Update'}) }}
+    {# ── Columna principal ── #}
+    <div class="col-lg-7">
+        <div class="ca-card">
+            <div class="ca-card-header">
+                <span><i class="bi bi-geo-alt me-2" style="color:var(--ca-accent);"></i>Datos de la ubicación</span>
+            </div>
+            <div class="ca-card-body">
+                {{ form_label(form.nombre, 'Nombre') }}
+                {{ form_widget(form.nombre) }}
+                {{ form_errors(form.nombre) }}
+            </div>
+        </div>
+    </div>
 
-    <a href="{{ path('app_location_index') }}">back to list</a>
+    {# ── Barra lateral ── #}
+    <div class="col-lg-5">
+        <div class="ca-form-sidebar">
 
-    {{ include('location/_delete_form.html.twig') }}
+            {# Acciones #}
+            <div class="ca-card mb-4">
+                <div class="ca-card-body">
+                    {% if form.activo is defined %}
+                    <div class="d-flex align-items-center justify-content-between mb-3 px-3 py-2 rounded"
+                         style="background:var(--ca-bg); border:1px solid var(--ca-border);">
+                        <span style="font-size:13px;">Activo en el sistema</span>
+                        <div class="form-check form-switch mb-0">
+                            <input type="hidden" name="{{ form.activo.vars.full_name }}" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch"
+                                   id="{{ form.activo.vars.id }}"
+                                   name="{{ form.activo.vars.full_name }}"
+                                   value="1" {{ form.activo.vars.checked ? 'checked' : '' }}>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary fw-medium w-100">
+                        <i class="bi bi-check-lg me-1"></i>Guardar cambios
+                    </button>
+                    <a href="{{ path('app_location_show', {'slug': location.slug}) }}"
+                       class="btn btn-outline-secondary btn-sm w-100 mt-2 text-center">
+                        <i class="bi bi-arrow-left me-1"></i>Volver al detalle
+                    </a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <hr style="border-color:var(--ca-border); margin:12px 0;">
+                        <button type="submit" form="location-delete-form"
+                                class="btn btn-outline-danger btn-sm w-100"
+                                onclick="return confirm('¿Eliminar esta ubicación? Esta acción no se puede deshacer.')">
+                            <i class="bi bi-trash me-1"></i>Eliminar ubicación
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# Activos en esta ubicación #}
+            {% set assets = location.assets %}
+            {% if assets|length > 0 %}
+            <div class="ca-card">
+                <div class="ca-card-header">
+                    <span>Activos en esta ubicación</span>
+                    <span class="ca-pill activo" style="font-size:11px;">
+                        <span class="dot"></span>{{ assets|length }}
+                    </span>
+                </div>
+                <div class="table-responsive">
+                    <table class="ca-table">
+                        <tbody>
+                        {% for asset in assets|slice(0, 6) %}
+                            <tr>
+                                <td style="padding:8px 16px;">
+                                    <a href="{{ path('app_asset_show', {'slug': asset.slug}) }}"
+                                       class="fw-medium text-decoration-none d-block" style="font-size:12px;">
+                                        {{ asset.numeroInventario }}
+                                    </a>
+                                    <span style="color:var(--ca-muted); font-size:11px;">
+                                        {{ asset.marca.nombre }}{% if asset.modelo %} · {{ asset.modelo }}{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        {% if assets|length > 6 %}
+                            <tr>
+                                <td style="padding:8px 16px;">
+                                    <a href="{{ path('app_location_show', {'slug': location.slug}) }}"
+                                       class="text-decoration-none" style="font-size:12px; color:var(--ca-muted);">
+                                        Ver los {{ assets|length - 6 }} restantes →
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+{{ form_end(form, {'render_rest': false}) }}
+
+{% if is_granted('ROLE_ADMIN') %}
+<form id="location-delete-form"
+      method="post"
+      action="{{ path('app_location_delete', {'slug': location.slug}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ location.id) }}">
+</form>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,56 @@
+<div class="modal fade" id="modalAsignar" tabindex="-1" aria-labelledby="modalAsignarLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header" style="border-bottom:1px solid var(--ca-border);padding:16px 20px;">
+                <h6 class="modal-title mb-0" id="modalAsignarLabel" style="font-weight:600;">Nueva asignación</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            {{ form_start(asignacionForm, {'action': path('app_asset_assign', {'slug': asset.slug}), 'attr': {'novalidate': 'novalidate'}}) }}
+            <div class="modal-body" style="padding:20px;">
+
+                <div class="mb-3">
+                    {{ form_label(asignacionForm.persona, null, {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_widget(asignacionForm.persona, {'attr': {'class': 'form-select form-select-sm'}}) }}
+                    {{ form_errors(asignacionForm.persona) }}
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        {{ form_label(asignacionForm.tipoPersona, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(asignacionForm.tipoPersona, {'attr': {'class': 'form-select form-select-sm'}}) }}
+                        {{ form_errors(asignacionForm.tipoPersona) }}
+                    </div>
+                    <div class="col-6">
+                        {{ form_label(asignacionForm.location, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(asignacionForm.location, {'attr': {'class': 'form-select form-select-sm'}}) }}
+                        {{ form_errors(asignacionForm.location) }}
+                    </div>
+                </div>
+
+                <div class="mb-1">
+                    {{ form_label(asignacionForm.notas, null, {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_widget(asignacionForm.notas, {'attr': {'class': 'form-control form-control-sm'}}) }}
+                    {{ form_errors(asignacionForm.notas) }}
+                </div>
+
+            </div>
+            <div class="modal-footer" style="border-top:1px solid var(--ca-border);padding:12px 20px;">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm">Guardar asignación</button>
+            </div>
+            {{ form_end(asignacionForm) }}
+
+        </div>
+    </div>
+</div>
+
+{% if openModal is defined and openModal %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var modal = new bootstrap.Modal(document.getElementById('modalAsignar'));
+        modal.show();
+    });
+</script>
+{% endif %}

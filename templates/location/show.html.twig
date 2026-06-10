@@ -1,30 +1,129 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Location{% endblock %}
+{% block title %}{{ location.nombre }}{% endblock %}
+{% block page_title %}{{ location.nombre }}{% endblock %}
+
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_location_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Ubicaciones</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Detalle</span>
+    </div>
+{% endblock %}
+
+{% block topbar_actions %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_location_edit', {'slug': location.slug}) }}"
+           class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+           style="height:32px; padding:0 12px;">
+            <i class="bi bi-pencil"></i>Editar
+        </a>
+    {% endif %}
+{% endblock %}
 
 {% block body %}
-    <h1>Location</h1>
+<div id="panel-content">
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ location.id }}</td>
-            </tr>
-            <tr>
-                <th>Nombre</th>
-                <td>{{ location.nombre }}</td>
-            </tr>
-            <tr>
-                <th>Activo</th>
-                <td>{{ location.activo ? 'Yes' : 'No' }}</td>
-            </tr>
-        </tbody>
-    </table>
+    {# Hero #}
+    <div class="ca-card mb-3">
+        <div class="ca-card-body">
+            <div class="d-flex align-items-center gap-3">
+                <div class="flex-shrink-0 d-flex align-items-center justify-content-center rounded"
+                     style="width:48px;height:48px;background:var(--ca-accent-soft);border-radius:12px;">
+                    <i class="bi bi-geo-alt" style="font-size:22px;color:var(--ca-accent);"></i>
+                </div>
+                <div>
+                    <div style="font-size:1.1rem; font-weight:600; line-height:1.2;">
+                        {{ location.nombre }}
+                    </div>
+                    <div class="mt-1">
+                        {% if location.activo %}
+                            <span class="ca-pill activo"><span class="dot"></span>Activo</span>
+                        {% else %}
+                            <span class="ca-pill inactivo"><span class="dot"></span>Inactivo</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_location_edit', {'slug': location.slug}) }}"
+                       class="btn btn-outline-secondary btn-sm ms-auto d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-pencil"></i>Editar
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
 
-    <a href="{{ path('app_location_index') }}">back to list</a>
+    {# Activos en esta ubicación #}
+    {% set assets = location.assets %}
+    <div class="ca-card mb-3">
+        <div class="ca-card-header">
+            <span>Activos en esta ubicación</span>
+            {% if assets|length > 0 %}
+                <span class="ca-pill activo" style="font-size:11px;">
+                    <span class="dot"></span>{{ assets|length }}
+                </span>
+            {% endif %}
+        </div>
+        {% if assets|length > 0 %}
+        <div class="table-responsive">
+            <table class="ca-table">
+                <thead>
+                    <tr>
+                        <th>N° Inventario</th>
+                        <th>Tipo</th>
+                        <th>Marca / Modelo</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for asset in assets %}
+                    <tr>
+                        <td>
+                            <a href="{{ path('app_asset_show', {'slug': asset.slug}) }}"
+                               class="fw-medium text-decoration-none">
+                                {{ asset.numeroInventario }}
+                            </a>
+                        </td>
+                        <td style="color:var(--ca-muted);">{{ asset.tipoEquipo.nombre }}</td>
+                        <td>
+                            {{ asset.marca.nombre }}
+                            {% if asset.modelo %}
+                                <span style="color:var(--ca-muted);">{{ asset.modelo }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set en = asset.estadoEquipo.nombre|lower %}
+                            {% if 'disponible' in en %}
+                                <span class="ca-pill activo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                            {% elseif 'asignado' in en %}
+                                <span class="ca-pill asignado"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                            {% elseif 'reparaci' in en %}
+                                <span class="ca-pill reparacion"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                            {% else %}
+                                <span class="ca-pill inactivo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <div class="ca-card-body">
+                <p style="color:var(--ca-muted); margin:0; font-size:13px;">No hay activos registrados en esta ubicación.</p>
+            </div>
+        {% endif %}
+    </div>
 
-    <a href="{{ path('app_location_edit', {'slug': location.slug}) }}">edit</a>
+    <div class="d-flex align-items-center justify-content-between">
+        <a href="{{ path('app_location_index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Volver a la lista
+        </a>
+        {% if is_granted('ROLE_ADMIN') %}
+            {{ include('location/_delete_form.html.twig') }}
+        {% endif %}
+    </div>
 
-    {{ include('location/_delete_form.html.twig') }}
+</div>
 {% endblock %}

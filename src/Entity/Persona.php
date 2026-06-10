@@ -25,25 +25,18 @@ class Persona
     #[ORM\Column(length: 128, unique: true)]
     private ?string $slug = null;
 
-    #[ORM\Column(length: 100, nullable: true)]
-    private ?string $cargo = null;
-
     #[ORM\Column]
     private ?bool $activo = true;
 
-    #[ORM\ManyToOne(inversedBy: 'personas')]
-    #[ORM\JoinColumn(nullable: false)]
-    private ?TipoPersona $tipoPersona = null;
-
     /**
-     * @var Collection<int, Equipament>
+     * @var Collection<int, Asset>
      */
-    #[ORM\OneToMany(targetEntity: Equipament::class, mappedBy: 'persona')]
-    private Collection $equipaments;
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'persona')]
+    private Collection $assets;
 
     public function __construct()
     {
-        $this->equipaments = new ArrayCollection();
+        $this->assets = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -78,17 +71,6 @@ class Persona
         return $this->slug;
     }
 
-    public function getCargo(): ?string
-    {
-        return $this->cargo;
-    }
-
-    public function setCargo(?string $cargo): static
-    {
-        $this->cargo = $cargo;
-        return $this;
-    }
-
     public function isActivo(): ?bool
     {
         return $this->activo;
@@ -100,36 +82,25 @@ class Persona
         return $this;
     }
 
-    public function getTipoPersona(): ?TipoPersona
+    public function getAssets(): Collection
     {
-        return $this->tipoPersona;
+        return $this->assets;
     }
 
-    public function setTipoPersona(?TipoPersona $tipoPersona): static
+    public function addAsset(Asset $asset): static
     {
-        $this->tipoPersona = $tipoPersona;
-        return $this;
-    }
-
-    public function getEquipaments(): Collection
-    {
-        return $this->equipaments;
-    }
-
-    public function addEquipament(Equipament $equipament): static
-    {
-        if (!$this->equipaments->contains($equipament)) {
-            $this->equipaments->add($equipament);
-            $equipament->setPersona($this);
+        if (!$this->assets->contains($asset)) {
+            $this->assets->add($asset);
+            $asset->setPersona($this);
         }
         return $this;
     }
 
-    public function removeEquipament(Equipament $equipament): static
+    public function removeAsset(Asset $asset): static
     {
-        if ($this->equipaments->removeElement($equipament)) {
-            if ($equipament->getPersona() === $this) {
-                $equipament->setPersona(null);
+        if ($this->assets->removeElement($asset)) {
+            if ($asset->getPersona() === $this) {
+                $asset->setPersona(null);
             }
         }
         return $this;

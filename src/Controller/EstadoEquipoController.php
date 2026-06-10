@@ -16,10 +16,21 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class EstadoEquipoController extends AbstractController
 {
     #[Route(name: 'app_estado_equipo_index', methods: ['GET'])]
-    public function index(EstadoEquipoRepository $estadoEquipoRepository): Response
+    public function index(Request $request, EstadoEquipoRepository $estadoEquipoRepository): Response
     {
+        $q    = trim($request->query->getString('q', ''));
+        $page = max(1, $request->query->getInt('page', 1));
+
+        $result = $estadoEquipoRepository->search($q, $page);
+
         return $this->render('estado_equipo/index.html.twig', [
-            'estado_equipos' => $estadoEquipoRepository->findAll(),
+            'estado_equipos' => $result['items'],
+            'assetCounts'    => $result['assetCounts'],
+            'total'          => $result['total'],
+            'page'           => $result['page'],
+            'totalPages'     => $result['totalPages'],
+            'perPage'        => $result['perPage'],
+            'q'              => $q,
         ]);
     }
 
@@ -32,10 +43,14 @@ final class EstadoEquipoController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($estadoEquipo);
-            $entityManager->flush();
-            $this->addFlash('success', 'Estado creado correctamente.');
-            return $this->redirectToRoute('app_estado_equipo_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->persist($estadoEquipo);
+                $entityManager->flush();
+                $this->addFlash('success', 'Estado creado correctamente.');
+                return $this->redirectToRoute('app_estado_equipo_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar el estado. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('estado_equipo/new.html.twig', [
@@ -56,13 +71,17 @@ final class EstadoEquipoController extends AbstractController
     #[IsGranted('ROLE_ADMIN')]
     public function edit(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] EstadoEquipo $estadoEquipo, EntityManagerInterface $entityManager): Response
     {
-        $form = $this->createForm(EstadoEquipoType::class, $estadoEquipo);
+        $form = $this->createForm(EstadoEquipoType::class, $estadoEquipo, ['is_edit' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
-            $this->addFlash('success', 'Estado editado correctamente.');
-            return $this->redirectToRoute('app_estado_equipo_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->flush();
+                $this->addFlash('success', 'Estado actualizado correctamente.');
+                return $this->redirectToRoute('app_estado_equipo_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar el estado. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('estado_equipo/edit.html.twig', [
@@ -76,9 +95,15 @@ final class EstadoEquipoController extends AbstractController
     public function delete(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] EstadoEquipo $estadoEquipo, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$estadoEquipo->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($estadoEquipo);
-            $entityManager->flush();
-            $this->addFlash('success', 'Estado Eliminado correctamente.');
+            try {
+                $entityManager->remove($estadoEquipo);
+                $entityManager->flush();
+                $this->addFlash('success', 'Estado eliminado correctamente.');
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se puede eliminar el estado porque tiene activos asociados.');
+            }
+        } else {
+            $this->addFlash('error', 'Acción no válida. Por favor, inténtalo de nuevo.');
         }
         return $this->redirectToRoute('app_estado_equipo_index', [], Response::HTTP_SEE_OTHER);
     }

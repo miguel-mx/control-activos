@@ -1,37 +1,168 @@
 {% extends 'base.html.twig' %}
+
 {% block title %}Personas{% endblock %}
+{% block page_title %}Personas{% endblock %}
+
+{% block topbar_actions %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_persona_new') }}"
+           class="btn btn-primary btn-sm fw-medium d-inline-flex align-items-center gap-1"
+           style="height:32px; padding:0 12px; white-space:nowrap;">
+            <i class="bi bi-plus-lg"></i>Nueva persona
+        </a>
+    {% endif %}
+{% endblock %}
+
 {% block body %}
-    <h1>Personas</h1>
-    <table class="table">
-        <thead>
-        <tr>
-            <th>Id</th>
-            <th>Nombre</th>
-            <th>Apellidos</th>
-            <th>Cargo</th>
-            <th>Activo</th>
-            <th>Acciones</th>
-        </tr>
-        </thead>
-        <tbody>
-        {% for persona in personas %}
-            <tr>
-                <td>{{ persona.id }}</td>
-                <td>{{ persona.nombre }}</td>
-                <td>{{ persona.apellidos }}</td>
-                <td>{{ persona.cargo }}</td>
-                <td>{{ persona.activo ? 'Si' : 'No' }}</td>
-                <td>
-                    <a href="{{ path('app_persona_show', {'slug': persona.slug}) }}">ver</a>
-                    <a href="{{ path('app_persona_edit', {'slug': persona.slug}) }}">editar</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="6">No hay registros</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    <a href="{{ path('app_persona_new') }}">Crear nueva persona</a>
+<div data-controller="detail-panel">
+
+<div class="ca-card">
+    <div class="ca-card-header">
+        <span>Lista de personas</span>
+        <form method="GET" action="{{ path('app_persona_index') }}"
+              class="d-flex align-items-center gap-2" style="margin: -4px 0;">
+            <div class="d-flex align-items-center gap-2 px-2"
+                 style="height:32px; background:var(--ca-bg); border:1px solid var(--ca-border); border-radius:7px; min-width:220px;">
+                <i class="bi bi-search" style="font-size:13px; color:var(--ca-faint);"></i>
+                <input type="text" name="q" value="{{ q }}"
+                       placeholder="Buscar por nombre…" autocomplete="off"
+                       class="border-0 bg-transparent w-100"
+                       style="font-size:13px; outline:none; color:var(--ca-text);"
+                       aria-label="Buscar personas">
+                {% if q %}
+                    <a href="{{ path('app_persona_index') }}" class="text-decoration-none"
+                       style="color:var(--ca-faint);" title="Limpiar">
+                        <i class="bi bi-x-lg" style="font-size:11px;"></i>
+                    </a>
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-outline-secondary btn-sm" style="height:32px; padding:0 10px;">
+                Buscar
+            </button>
+        </form>
+    </div>
+
+    {% if q %}
+        <div class="px-3 py-2" style="background:var(--ca-accent-soft); font-size:13px;">
+            <i class="bi bi-search me-1" style="color:var(--ca-accent);"></i>
+            Resultados para <strong>"{{ q }}"</strong>
+            — <a href="{{ path('app_persona_index') }}" class="text-decoration-none">limpiar filtro</a>
+        </div>
+    {% endif %}
+
+    <div class="table-responsive">
+        <table class="ca-table">
+            <thead>
+                <tr>
+                    <th>Persona</th>
+                    <th>Activos asignados</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for persona in personas %}
+                {% set count = assetCounts[persona.id]|default(0) %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="ca-avatar flex-shrink-0" style="width:34px;height:34px;font-size:13px;">
+                                {{- persona.nombre|slice(0,1)|upper -}}{{- persona.apellidos|slice(0,1)|upper -}}
+                            </span>
+                            <div>
+                                <button type="button"
+                                        class="fw-medium text-decoration-none border-0 bg-transparent p-0 text-start"
+                                        style="color:var(--ca-accent); cursor:pointer;"
+                                        data-action="detail-panel#open"
+                                        data-url="{{ path('app_persona_show', {'slug': persona.slug}) }}"
+                                        data-title="{{ persona.nombre }} {{ persona.apellidos }}">
+                                    {{ persona.nombre }} {{ persona.apellidos }}
+                                </button>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if count > 0 %}
+                            <a href="{{ path('app_persona_show', {'slug': persona.slug}) }}"
+                               class="text-decoration-none d-inline-flex align-items-center gap-1"
+                               style="color:var(--ca-accent);">
+                                <i class="bi bi-box-seam" style="font-size:12px;"></i>
+                                <span class="fw-medium">{{ count }}</span>
+                                <span style="color:var(--ca-muted); font-size:12px;">activo{{ count != 1 ? 's' : '' }}</span>
+                            </a>
+                        {% else %}
+                            <span style="color:var(--ca-faint); font-size:12px;">Sin activos</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if persona.activo %}
+                            <span class="ca-pill activo"><span class="dot"></span>Activo</span>
+                        {% else %}
+                            <span class="ca-pill inactivo"><span class="dot"></span>Inactivo</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if is_granted('ROLE_ADMIN') %}
+                        <div class="d-flex gap-1">
+                            <a href="{{ path('app_persona_edit', {'slug': persona.slug}) }}"
+                               class="ca-action-btn secondary" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="4">
+                        <div class="ca-empty">
+                            <i class="bi bi-people"></i>
+                            {% if q %}
+                                <h2>Sin resultados para "{{ q }}"</h2>
+                                <p>Intenta con otro término o limpia el filtro.</p>
+                                <a href="{{ path('app_persona_index') }}" class="btn btn-outline-secondary btn-sm">
+                                    Ver todas las personas
+                                </a>
+                            {% else %}
+                                <h2>Sin personas registradas</h2>
+                                <p>Aún no hay personas en el sistema.</p>
+                                {% if is_granted('ROLE_ADMIN') %}
+                                    <a href="{{ path('app_persona_new') }}" class="btn btn-primary btn-sm fw-medium">
+                                        <i class="bi bi-plus-lg me-1"></i>Nueva persona
+                                    </a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if totalPages is defined and total > perPage %}
+        <div class="px-3 pb-3">
+            {{ include('_pagination.html.twig', {
+                pagination_route: 'app_persona_index',
+                page: page, totalPages: totalPages,
+                total: total, perPage: perPage, q: q
+            }) }}
+        </div>
+    {% endif %}
+</div>
+
+{# Offcanvas panel #}
+<div class="offcanvas offcanvas-end"
+     style="width:560px;"
+     tabindex="-1"
+     id="detail-panel-persona"
+     data-detail-panel-target="panel">
+    <div class="offcanvas-header" style="border-bottom:1px solid var(--ca-border); padding:14px 20px;">
+        <h6 class="offcanvas-title fw-semibold mb-0" data-detail-panel-target="title"></h6>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+    </div>
+    <div class="offcanvas-body p-4" data-detail-panel-target="body"></div>
+</div>
+
+</div>{# /data-controller #}
 {% endblock %}

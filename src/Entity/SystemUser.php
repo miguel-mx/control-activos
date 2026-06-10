@@ -38,7 +38,7 @@ class SystemUser implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $apellidos = null;
 
     #[ORM\Column]
-    private ?bool $activo = null;
+    private ?bool $activo = true;
 
     public function getId(): ?int
     {

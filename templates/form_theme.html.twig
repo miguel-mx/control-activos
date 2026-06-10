@@ -1,0 +1,9 @@
+{# Extends Bootstrap 5 checkbox to support role="switch" → adds form-switch wrapper class #}
+{% block checkbox_widget -%}
+    {%- set parent_label_class = parent_label_class|default(label_attr.class|default('')) -%}
+    {%- set is_switch = attr.role is defined and attr.role == 'switch' -%}
+    <div class="form-check{{ is_switch ? ' form-switch' : '' }}{%- if 'checkbox-inline' in parent_label_class %} form-check-inline{%- endif -%}">
+        {{- form_widget(form, {'attr': attr|merge({'class': (attr.class|default('') ~ ' form-check-input')|trim})}) -}}
+        {{- form_label(form, null, {'label_attr': label_attr|merge({'class': (label_attr.class|default('') ~ ' form-check-label')|trim})}) -}}
+    </div>
+{%- endblock checkbox_widget %}

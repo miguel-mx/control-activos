@@ -16,10 +16,21 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class LocationController extends AbstractController
 {
     #[Route(name: 'app_location_index', methods: ['GET'])]
-    public function index(LocationRepository $locationRepository): Response
+    public function index(Request $request, LocationRepository $locationRepository): Response
     {
+        $q    = trim($request->query->getString('q', ''));
+        $page = max(1, $request->query->getInt('page', 1));
+
+        $result = $locationRepository->search($q, $page);
+
         return $this->render('location/index.html.twig', [
-            'locations' => $locationRepository->findAll(),
+            'locations'   => $result['items'],
+            'assetCounts' => $result['assetCounts'],
+            'total'       => $result['total'],
+            'page'        => $result['page'],
+            'totalPages'  => $result['totalPages'],
+            'perPage'     => $result['perPage'],
+            'q'           => $q,
         ]);
     }
 
@@ -32,10 +43,14 @@ final class LocationController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($location);
-            $entityManager->flush();
-            $this->addFlash('success', 'Locacion creada correctamente.');
-            return $this->redirectToRoute('app_location_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->persist($location);
+                $entityManager->flush();
+                $this->addFlash('success', 'Locación creada correctamente.');
+                return $this->redirectToRoute('app_location_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar la locación. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('location/new.html.twig', [
@@ -56,13 +71,17 @@ final class LocationController extends AbstractController
     #[IsGranted('ROLE_ADMIN')]
     public function edit(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Location $location, EntityManagerInterface $entityManager): Response
     {
-        $form = $this->createForm(LocationType::class, $location);
+        $form = $this->createForm(LocationType::class, $location, ['is_edit' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
-            $this->addFlash('success', 'Locación editada correctamente.');
-            return $this->redirectToRoute('app_location_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->flush();
+                $this->addFlash('success', 'Locación actualizada correctamente.');
+                return $this->redirectToRoute('app_location_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar la locación. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('location/edit.html.twig', [
@@ -76,9 +95,15 @@ final class LocationController extends AbstractController
     public function delete(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Location $location, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$location->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($location);
-            $entityManager->flush();
-            $this->addFlash('success', 'Locación eliminada correctamente.');
+            try {
+                $entityManager->remove($location);
+                $entityManager->flush();
+                $this->addFlash('success', 'Locación eliminada correctamente.');
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se puede eliminar la locación porque tiene activos asociados.');
+            }
+        } else {
+            $this->addFlash('error', 'Acción no válida. Por favor, inténtalo de nuevo.');
         }
         return $this->redirectToRoute('app_location_index', [], Response::HTTP_SEE_OTHER);
     }

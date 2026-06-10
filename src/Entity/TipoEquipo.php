@@ -1,6 +1,7 @@
 <?php
 namespace App\Entity;
 
+use App\Enum\CategoriaActivo;
 use App\Repository\TipoEquipoRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -25,15 +26,18 @@ class TipoEquipo
     #[ORM\Column]
     private ?bool $activo = true;
 
+    #[ORM\Column(enumType: CategoriaActivo::class, nullable: true)]
+    private ?CategoriaActivo $categoriaActivo = null;
+
     /**
-     * @var Collection<int, Equipament>
+     * @var Collection<int, Asset>
      */
-    #[ORM\OneToMany(targetEntity: Equipament::class, mappedBy: 'tipoEquipo')]
-    private Collection $equipaments;
+    #[ORM\OneToMany(targetEntity: Asset::class, mappedBy: 'tipoEquipo')]
+    private Collection $assets;
 
     public function __construct()
     {
-        $this->equipaments = new ArrayCollection();
+        $this->assets = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -68,25 +72,36 @@ class TipoEquipo
         return $this;
     }
 
-    public function getEquipaments(): Collection
+    public function getCategoriaActivo(): ?CategoriaActivo
     {
-        return $this->equipaments;
+        return $this->categoriaActivo;
     }
 
-    public function addEquipament(Equipament $equipament): static
+    public function setCategoriaActivo(?CategoriaActivo $categoriaActivo): static
     {
-        if (!$this->equipaments->contains($equipament)) {
-            $this->equipaments->add($equipament);
-            $equipament->setTipoEquipo($this);
+        $this->categoriaActivo = $categoriaActivo;
+        return $this;
+    }
+
+    public function getAssets(): Collection
+    {
+        return $this->assets;
+    }
+
+    public function addAsset(Asset $asset): static
+    {
+        if (!$this->assets->contains($asset)) {
+            $this->assets->add($asset);
+            $asset->setTipoEquipo($this);
         }
         return $this;
     }
 
-    public function removeEquipament(Equipament $equipament): static
+    public function removeAsset(Asset $asset): static
     {
-        if ($this->equipaments->removeElement($equipament)) {
-            if ($equipament->getTipoEquipo() === $this) {
-                $equipament->setTipoEquipo(null);
+        if ($this->assets->removeElement($asset)) {
+            if ($asset->getTipoEquipo() === $this) {
+                $asset->setTipoEquipo(null);
             }
         }
         return $this;

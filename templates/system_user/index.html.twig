@@ -1,45 +1,83 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}SystemUser index{% endblock %}
+{% block title %}Usuarios{% endblock %}
+{% block page_title %}Usuarios{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ path('app_system_user_new') }}"
+       class="btn btn-primary btn-sm fw-medium d-inline-flex align-items-center gap-1"
+       style="height:32px; padding:0 12px; white-space:nowrap;">
+        <i class="bi bi-plus-lg"></i>Nuevo usuario
+    </a>
+{% endblock %}
 
 {% block body %}
-    <h1>SystemUser index</h1>
-
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>Email</th>
-                <th>Roles</th>
-                <th>Password</th>
-                <th>Nombre</th>
-                <th>Apellidos</th>
-                <th>Activo</th>
-                <th>actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for system_user in system_users %}
-            <tr>
-                <td>{{ system_user.id }}</td>
-                <td>{{ system_user.email }}</td>
-                <td>{{ system_user.roles ? system_user.roles|json_encode : '' }}</td>
-                <td>{{ system_user.password }}</td>
-                <td>{{ system_user.nombre }}</td>
-                <td>{{ system_user.apellidos }}</td>
-                <td>{{ system_user.activo ? 'Yes' : 'No' }}</td>
-                <td>
-                    <a href="{{ path('app_system_user_show', {'id': system_user.id}) }}">show</a>
-                    <a href="{{ path('app_system_user_edit', {'id': system_user.id}) }}">edit</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="8">no records found</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    <a href="{{ path('app_system_user_new') }}">Create new</a>
+<div class="ca-card">
+    <div class="ca-card-header">
+        <span>Usuarios del sistema</span>
+        <span class="small fw-normal" style="color:var(--ca-muted);">{{ system_users|length }} registros</span>
+    </div>
+    <div class="table-responsive">
+        <table class="ca-table">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Correo electrónico</th>
+                    <th>Rol</th>
+                    <th>Activo</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for system_user in system_users %}
+                <tr>
+                    <td class="fw-medium">{{ system_user.nombre }} {{ system_user.apellidos }}</td>
+                    <td style="color:var(--ca-muted);">{{ system_user.email }}</td>
+                    <td>
+                        {% if 'ROLE_ADMIN' in system_user.roles %}
+                            <span class="ca-pill activo"><span class="dot"></span>Administrador</span>
+                        {% elseif 'ROLE_AUDITOR' in system_user.roles %}
+                            <span class="ca-pill reparacion"><span class="dot"></span>Auditor</span>
+                        {% else %}
+                            <span class="ca-pill inactivo"><span class="dot"></span>Visualizador</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if system_user.activo %}
+                            <span class="ca-pill activo"><span class="dot"></span>Activo</span>
+                        {% else %}
+                            <span class="ca-pill inactivo"><span class="dot"></span>Inactivo</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{{ path('app_system_user_show', {'id': system_user.id}) }}"
+                               class="ca-action-btn" title="Ver">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ path('app_system_user_edit', {'id': system_user.id}) }}"
+                               class="ca-action-btn secondary" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="5">
+                        <div class="ca-empty">
+                            <i class="bi bi-shield-lock"></i>
+                            <h2>Sin usuarios registrados</h2>
+                            <p>Aún no hay usuarios en el sistema.</p>
+                            <a href="{{ path('app_system_user_new') }}" class="btn btn-primary btn-sm fw-medium">
+                                <i class="bi bi-plus-lg me-1"></i>Nuevo usuario
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}

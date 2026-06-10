@@ -1,4 +1,5 @@
-<form method="post" action="{{ path('app_tipo_persona_delete', {'slug': tipo_persona.slug}) }}" onsubmit="return confirm('Are you sure you want to delete this item?');">
+<form method="post" action="{{ path('app_tipo_persona_delete', {'slug': tipo_persona.slug}) }}"
+      onsubmit="return confirm('¿Eliminar este tipo? Esta acción no se puede deshacer.');">
     <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ tipo_persona.id) }}">
-    <button class="btn">Delete</button>
+    <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Eliminar</button>
 </form>

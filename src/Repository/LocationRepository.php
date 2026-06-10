@@ -16,28 +16,30 @@ class LocationRepository extends ServiceEntityRepository
         parent::__construct($registry, Location::class);
     }
 
-    //    /**
-    //     * @return Location[] Returns an array of Location objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('l')
-    //            ->andWhere('l.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('l.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
+    public function search(string $q, int $page, int $perPage = 20): array
+    {
+        $qb = $this->createQueryBuilder('e')->orderBy('e.nombre', 'ASC');
+        if ($q !== '') {
+            $qb->andWhere('LOWER(e.nombre) LIKE :q')
+               ->setParameter('q', '%' . mb_strtolower($q) . '%');
+        }
+        $total = (int) (clone $qb)->select('COUNT(e.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+        $items = $qb->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage)->getQuery()->getResult();
 
-    //    public function findOneBySomeField($value): ?Location
-    //    {
-    //        return $this->createQueryBuilder('l')
-    //            ->andWhere('l.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+        $assetCounts = [];
+        if (!empty($items)) {
+            $ids  = array_map(fn($l) => $l->getId(), $items);
+            $rows = $this->createQueryBuilder('l')
+                ->select('l.id AS lid, COUNT(a.id) AS cnt')
+                ->leftJoin('l.assets', 'a')
+                ->where('l.id IN (:ids)')
+                ->setParameter('ids', $ids)
+                ->groupBy('l.id')
+                ->getQuery()
+                ->getArrayResult();
+            $assetCounts = array_column($rows, 'cnt', 'lid');
+        }
+
+        return ['items' => $items, 'assetCounts' => $assetCounts, 'total' => $total, 'page' => $page, 'perPage' => $perPage, 'totalPages' => max(1, (int) ceil($total / $perPage))];
+    }
 }

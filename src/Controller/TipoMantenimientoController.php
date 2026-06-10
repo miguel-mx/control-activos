@@ -16,10 +16,20 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class TipoMantenimientoController extends AbstractController
 {
     #[Route(name: 'app_tipo_mantenimiento_index', methods: ['GET'])]
-    public function index(TipoMantenimientoRepository $tipoMantenimientoRepository): Response
+    public function index(Request $request, TipoMantenimientoRepository $tipoMantenimientoRepository): Response
     {
+        $q    = trim($request->query->getString('q', ''));
+        $page = max(1, $request->query->getInt('page', 1));
+
+        $result = $tipoMantenimientoRepository->search($q, $page);
+
         return $this->render('tipo_mantenimiento/index.html.twig', [
-            'tipo_mantenimientos' => $tipoMantenimientoRepository->findAll(),
+            'tipo_mantenimientos' => $result['items'],
+            'total'               => $result['total'],
+            'page'                => $result['page'],
+            'totalPages'          => $result['totalPages'],
+            'perPage'             => $result['perPage'],
+            'q'                   => $q,
         ]);
     }
 
@@ -32,9 +42,14 @@ final class TipoMantenimientoController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->persist($tipoMantenimiento);
-            $entityManager->flush();
-            return $this->redirectToRoute('app_tipo_mantenimiento_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->persist($tipoMantenimiento);
+                $entityManager->flush();
+                $this->addFlash('success', 'Tipo de mantenimiento creado correctamente.');
+                return $this->redirectToRoute('app_tipo_mantenimiento_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar el tipo de mantenimiento. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('tipo_mantenimiento/new.html.twig', [
@@ -55,12 +70,17 @@ final class TipoMantenimientoController extends AbstractController
     #[IsGranted('ROLE_ADMIN')]
     public function edit(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] TipoMantenimiento $tipoMantenimiento, EntityManagerInterface $entityManager): Response
     {
-        $form = $this->createForm(TipoMantenimientoType::class, $tipoMantenimiento);
+        $form = $this->createForm(TipoMantenimientoType::class, $tipoMantenimiento, ['is_edit' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
-            return $this->redirectToRoute('app_tipo_mantenimiento_index', [], Response::HTTP_SEE_OTHER);
+            try {
+                $entityManager->flush();
+                $this->addFlash('success', 'Tipo de mantenimiento actualizado correctamente.');
+                return $this->redirectToRoute('app_tipo_mantenimiento_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo guardar el tipo de mantenimiento. Inténtalo de nuevo.');
+            }
         }
 
         return $this->render('tipo_mantenimiento/edit.html.twig', [
@@ -74,8 +94,15 @@ final class TipoMantenimientoController extends AbstractController
     public function delete(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] TipoMantenimiento $tipoMantenimiento, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$tipoMantenimiento->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($tipoMantenimiento);
-            $entityManager->flush();
+            try {
+                $entityManager->remove($tipoMantenimiento);
+                $entityManager->flush();
+                $this->addFlash('success', 'Tipo de mantenimiento eliminado correctamente.');
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se puede eliminar el tipo de mantenimiento porque está en uso.');
+            }
+        } else {
+            $this->addFlash('error', 'Acción no válida. Por favor, inténtalo de nuevo.');
         }
         return $this->redirectToRoute('app_tipo_mantenimiento_index', [], Response::HTTP_SEE_OTHER);
     }

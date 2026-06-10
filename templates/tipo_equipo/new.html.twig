@@ -1,11 +1,10 @@
 {% extends 'base.html.twig' %}
-
-{% block title %}New TipoEquipo{% endblock %}
-
+{% block title %}Nuevo tipo de equipo{% endblock %}
+{% block page_title %}Tipos y categorías{% endblock %}
+{% block breadcrumb %}<div class="ca-breadcrumb"><a href="{{ path('app_tipo_equipo_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Tipos de equipo</a> <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i> <span>Nuevo</span></div>{% endblock %}
 {% block body %}
-    <h1>Create new TipoEquipo</h1>
-
-    {{ include('tipo_equipo/_form.html.twig') }}
-
-    <a href="{{ path('app_tipo_equipo_index') }}">back to list</a>
+<div class="row"><div class="col-lg-5">
+    <div class="ca-card"><div class="ca-card-header">Nuevo tipo de equipo</div><div class="ca-card-body">{{ include('tipo_equipo/_form.html.twig') }}</div></div>
+    <div class="mt-3"><a href="{{ path('app_tipo_equipo_index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Volver</a></div>
+</div></div>
 {% endblock %}

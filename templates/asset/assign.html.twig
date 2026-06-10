@@ -1,0 +1,87 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Asignar · {{ asset.numeroInventario }}{% endblock %}
+{% block page_title %}Nueva asignación{% endblock %}
+
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_asset_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Activos</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <a href="{{ path('app_asset_show', {'slug': asset.slug}) }}" class="text-decoration-none" style="color:var(--ca-muted);">{{ asset.numeroInventario }}</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Asignar</span>
+    </div>
+{% endblock %}
+
+{% block body %}
+
+<div class="row justify-content-center">
+<div class="col-lg-5">
+
+    {# Info del activo #}
+    <div class="ca-card mb-4">
+        <div class="ca-card-body">
+            <div class="d-flex align-items-center gap-3">
+                {% if asset.photoFilename %}
+                    <img src="{{ asset('uploads/assets/' ~ asset.photoFilename) }}"
+                         class="rounded" style="width:48px;height:48px;object-fit:cover;border:1px solid var(--ca-border);flex-shrink:0;">
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center rounded flex-shrink-0"
+                         style="width:48px;height:48px;background:var(--ca-bg-alt,#f0f2f5);border:1px solid var(--ca-border);">
+                        <i class="bi bi-camera" style="color:var(--ca-muted);"></i>
+                    </div>
+                {% endif %}
+                <div>
+                    <div style="font-weight:600;font-family:ui-monospace,monospace;">{{ asset.numeroInventario }}</div>
+                    <div style="font-size:13px;color:var(--ca-muted);">
+                        {{ asset.tipoEquipo.nombre }} · {{ asset.marca.nombre }}
+                        {% if asset.modelo %} · {{ asset.modelo }}{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Formulario #}
+    <div class="ca-card">
+        <div class="ca-card-body">
+            {{ form_start(form) }}
+
+            <div class="mb-3">
+                {{ form_label(form.persona) }}
+                {{ form_widget(form.persona, {'attr': {'class': 'form-select'}}) }}
+                {{ form_errors(form.persona) }}
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    {{ form_label(form.tipoPersona) }}
+                    {{ form_widget(form.tipoPersona, {'attr': {'class': 'form-select'}}) }}
+                    {{ form_errors(form.tipoPersona) }}
+                </div>
+                <div class="col-sm-6">
+                    {{ form_label(form.location) }}
+                    {{ form_widget(form.location, {'attr': {'class': 'form-select'}}) }}
+                    {{ form_errors(form.location) }}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                {{ form_label(form.notas) }}
+                {{ form_widget(form.notas, {'attr': {'class': 'form-control'}}) }}
+                {{ form_errors(form.notas) }}
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">Guardar asignación</button>
+                <a href="{{ path('app_asset_show', {'slug': asset.slug}) }}" class="btn btn-outline-secondary btn-sm">Cancelar</a>
+            </div>
+
+            {{ form_end(form) }}
+        </div>
+    </div>
+
+</div>
+</div>
+
+{% endblock %}

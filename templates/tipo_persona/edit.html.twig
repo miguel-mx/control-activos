@@ -1,13 +1,13 @@
 {% extends 'base.html.twig' %}
-
-{% block title %}Edit TipoPersona{% endblock %}
-
+{% block title %}Editar · {{ tipo_persona.nombre }}{% endblock %}
+{% block page_title %}Tipos y categorías{% endblock %}
+{% block breadcrumb %}<div class="ca-breadcrumb"><a href="{{ path('app_tipo_persona_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Tipos de persona</a> <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i> <span>Editar</span></div>{% endblock %}
 {% block body %}
-    <h1>Edit TipoPersona</h1>
-
-    {{ include('tipo_persona/_form.html.twig', {'button_label': 'Update'}) }}
-
-    <a href="{{ path('app_tipo_persona_index') }}">back to list</a>
-
-    {{ include('tipo_persona/_delete_form.html.twig') }}
+<div class="row"><div class="col-lg-5">
+    <div class="ca-card"><div class="ca-card-header">Editar tipo de persona</div><div class="ca-card-body">{{ include('tipo_persona/_form.html.twig', {'button_label': 'Guardar cambios'}) }}</div></div>
+    <div class="d-flex justify-content-between mt-3">
+        <a href="{{ path('app_tipo_persona_index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+        {{ include('tipo_persona/_delete_form.html.twig') }}
+    </div>
+</div></div>
 {% endblock %}
