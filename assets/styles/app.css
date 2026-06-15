@@ -134,7 +134,7 @@ textarea.form-control { resize: vertical; min-height: 90px; }
 .ca-main         { grid-area: main; overflow-y: auto; }
 
 /* El backdrop del modal no tapa el sidebar ni el topbar */
-.modal-backdrop { --bs-backdrop-opacity: 0.45; }
+.modal-backdrop { --bs-backdrop-opacity: 0.15; }
 
 /* Evita que Bootstrap desplace el layout al abrir un modal */
 body.modal-open { padding-right: 0 !important; overflow: hidden; }

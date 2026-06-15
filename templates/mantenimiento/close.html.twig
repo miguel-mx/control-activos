@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+{% block title %}Cerrar mantenimiento · {{ mantenimiento.asset.numeroInventario }}{% endblock %}
+{% block page_title %}Mantenimiento{% endblock %}
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_mantenimiento_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Mantenimiento</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <a href="{{ path('app_asset_show', {'slug': mantenimiento.asset.slug}) }}" class="text-decoration-none" style="color:var(--ca-muted);">{{ mantenimiento.asset.numeroInventario }}</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Cerrar mantenimiento</span>
+    </div>
+{% endblock %}
+
+{% block body %}
+<div class="row"><div class="col-lg-6">
+
+    {# Resumen del mantenimiento que se está cerrando #}
+    <div class="ca-card mb-3" style="border-left:3px solid var(--ca-accent);">
+        <div class="ca-card-body">
+            <div class="d-flex align-items-center gap-3">
+                <div class="flex-shrink-0 d-flex align-items-center justify-content-center"
+                     style="width:40px;height:40px;background:var(--ca-accent-soft);border-radius:10px;">
+                    <i class="bi bi-tools" style="color:var(--ca-accent);font-size:18px;"></i>
+                </div>
+                <div>
+                    <div style="font-weight:600;font-size:14px;">{{ mantenimiento.tipoMantenimiento.nombre }}</div>
+                    <div style="font-size:12px;color:var(--ca-muted);">
+                        Iniciado el {{ mantenimiento.fechaInicio|date('d/m/Y') }}
+                        {% if mantenimiento.proveedor %}· {{ mantenimiento.proveedor }}{% endif %}
+                    </div>
+                    <div style="font-size:12px;color:var(--ca-muted);margin-top:2px;">{{ mantenimiento.problema|length > 120 ? mantenimiento.problema|slice(0, 120) ~ '…' : mantenimiento.problema }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ca-card mb-3">
+        <div class="ca-card-header d-flex align-items-center gap-2">
+            <i class="bi bi-check-circle" style="color:var(--ca-accent);"></i>
+            Cerrar mantenimiento
+        </div>
+        <div class="ca-card-body">
+            {{ include('mantenimiento/_form.html.twig', {button_label: 'Cerrar mantenimiento'}) }}
+        </div>
+    </div>
+
+    <div class="mt-2">
+        <a href="{{ path('app_asset_show', {'slug': mantenimiento.asset.slug}) }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Volver al activo
+        </a>
+    </div>
+
+</div></div>
+{% endblock %}

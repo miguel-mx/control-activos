@@ -1,0 +1,113 @@
+{% extends 'base.html.twig' %}
+{% block title %}Mantenimiento #{{ mantenimiento.id }} · {{ mantenimiento.asset.numeroInventario }}{% endblock %}
+{% block page_title %}Mantenimiento{% endblock %}
+{% block breadcrumb %}
+    <div class="ca-breadcrumb">
+        <a href="{{ path('app_mantenimiento_index') }}" class="text-decoration-none" style="color:var(--ca-muted);">Mantenimiento</a>
+        <i class="bi bi-chevron-right mx-1" style="font-size:10px; color:var(--ca-faint);"></i>
+        <span>Detalle</span>
+    </div>
+{% endblock %}
+{% block topbar_actions %}
+    {% if is_granted('ROLE_ADMIN') and mantenimiento.vigente %}
+        <a href="{{ path('app_mantenimiento_close', {'id': mantenimiento.id}) }}"
+           class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+           style="height:32px; padding:0 12px;">
+            <i class="bi bi-check-circle"></i>Cerrar mantenimiento
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block body %}
+<div class="row g-4 align-items-start">
+<div class="col-lg-7">
+
+    <div class="ca-card mb-3">
+        <div class="ca-card-body">
+            <div class="d-flex align-items-start gap-3">
+                <div class="flex-shrink-0 d-flex align-items-center justify-content-center"
+                     style="width:48px;height:48px;background:var(--ca-accent-soft);border-radius:12px;">
+                    <i class="bi bi-tools" style="font-size:22px;color:var(--ca-accent);"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span style="font-size:1.1rem;font-weight:600;">{{ mantenimiento.tipoMantenimiento.nombre }}</span>
+                        {% if mantenimiento.vigente %}
+                            <span class="ca-pill reparacion"><span class="dot"></span>En curso</span>
+                        {% else %}
+                            <span class="ca-pill inactivo"><span class="dot"></span>Cerrado</span>
+                        {% endif %}
+                    </div>
+                    <div style="font-size:13px;color:var(--ca-muted);margin-top:4px;">
+                        Activo:
+                        <a href="{{ path('app_asset_show', {'slug': mantenimiento.asset.slug}) }}" class="text-decoration-none fw-medium">
+                            {{ mantenimiento.asset.numeroInventario }}
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-2 pt-3" style="border-top:1px solid var(--ca-border);">
+                <div class="col-6">
+                    <div class="ca-spec-label">Fecha de inicio</div>
+                    <div style="font-weight:500;font-size:14px;">{{ mantenimiento.fechaInicio|date('d/m/Y') }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="ca-spec-label">Fecha de cierre</div>
+                    <div style="font-weight:500;font-size:14px;">
+                        {{ mantenimiento.fechaFin ? mantenimiento.fechaFin|date('d/m/Y') : '—' }}
+                    </div>
+                </div>
+                {% if mantenimiento.proveedor %}
+                <div class="col-6">
+                    <div class="ca-spec-label">Proveedor / Técnico</div>
+                    <div style="font-weight:500;font-size:14px;">{{ mantenimiento.proveedor }}</div>
+                </div>
+                {% endif %}
+                {% if mantenimiento.costo is not null %}
+                <div class="col-6">
+                    <div class="ca-spec-label">Costo</div>
+                    <div style="font-weight:500;font-size:14px;">{{ mantenimiento.costo }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="ca-card mb-3">
+        <div class="ca-card-header">Problema</div>
+        <div class="ca-card-body">
+            <p style="font-size:14px;white-space:pre-line;margin:0;">{{ mantenimiento.problema }}</p>
+        </div>
+    </div>
+
+    {% if mantenimiento.solucion %}
+    <div class="ca-card mb-3">
+        <div class="ca-card-header">Solución</div>
+        <div class="ca-card-body">
+            <p style="font-size:14px;white-space:pre-line;margin:0;">{{ mantenimiento.solucion }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if mantenimiento.notas %}
+    <div class="ca-card mb-3">
+        <div class="ca-card-header">Notas</div>
+        <div class="ca-card-body">
+            <p style="font-size:14px;white-space:pre-line;margin:0;">{{ mantenimiento.notas }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="d-flex align-items-center justify-content-between mt-2">
+        <a href="{{ path('app_mantenimiento_index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+        {% if is_granted('ROLE_ADMIN') %}
+            {{ include('mantenimiento/_delete_form.html.twig') }}
+        {% endif %}
+    </div>
+
+</div>
+</div>
+{% endblock %}

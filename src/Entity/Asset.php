@@ -9,6 +9,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
 use DateTimeInterface;
+use App\Entity\Mantenimiento;
 
 #[ORM\Entity(repositoryClass: AssetRepository::class)]
 #[ORM\Table(name: 'asset')]
@@ -84,9 +85,14 @@ class Asset
     #[ORM\OrderBy(['fechaInicio' => 'DESC'])]
     private Collection $asignacionHistoriales;
 
+    #[ORM\OneToMany(mappedBy: 'asset', targetEntity: Mantenimiento::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['fechaInicio' => 'DESC'])]
+    private Collection $mantenimientos;
+
     public function __construct()
     {
         $this->asignacionHistoriales = new ArrayCollection();
+        $this->mantenimientos = new ArrayCollection();
     }
 
     public function getId(): ?int { return $this->id; }
@@ -270,5 +276,11 @@ class Asset
     public function getAsignacionHistoriales(): Collection
     {
         return $this->asignacionHistoriales;
+    }
+
+    /** @return Collection<int, Mantenimiento> */
+    public function getMantenimientos(): Collection
+    {
+        return $this->mantenimientos;
     }
 }

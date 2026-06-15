@@ -1,0 +1,7 @@
+<form method="post" action="{{ path('app_mantenimiento_delete', {'id': mantenimiento.id}) }}"
+      onsubmit="return confirm('¿Eliminar este registro de mantenimiento? Esta acción no se puede deshacer.');">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ mantenimiento.id) }}">
+    <button class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-trash me-1"></i>Eliminar
+    </button>
+</form>

@@ -17,6 +17,7 @@ use App\Form\TabletDetailType;
 use App\Repository\AsignacionHistorialRepository;
 use App\Repository\AssetRepository;
 use App\Repository\EstadoEquipoRepository;
+use App\Repository\MantenimientoRepository;
 use App\Repository\MarcaRepository;
 use App\Repository\TipoEquipoRepository;
 use App\Repository\TipoPersonaRepository;
@@ -139,12 +140,14 @@ final class AssetController extends AbstractController
     }
 
     #[Route('/{slug}', name: 'app_asset_show', methods: ['GET'])]
-    public function show(#[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, AsignacionHistorialRepository $historialRepo): Response
+    public function show(#[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, AsignacionHistorialRepository $historialRepo, MantenimientoRepository $mantenimientoRepo): Response
     {
         return $this->render('asset/show.html.twig', [
-            'asset'           => $asset,
-            'historial'       => $historialRepo->findHistorialParaAsset($asset),
-            'asignacionForm'  => $this->createForm(AsignacionType::class, $asset),
+            'asset'                => $asset,
+            'historial'            => $historialRepo->findHistorialParaAsset($asset),
+            'asignacionForm'       => $this->createForm(AsignacionType::class, $asset),
+            'mantenimientos'       => $mantenimientoRepo->search('', 1, ['asset' => $asset], 50)['items'],
+            'mantenimientoVigente' => $mantenimientoRepo->findVigenteByAsset($asset),
         ]);
     }
 
@@ -294,6 +297,10 @@ final class AssetController extends AbstractController
 
     private function applyAutoStatus(Asset $asset, EntityManagerInterface $em): void
     {
+        // No sobreescribir el estado si hay un mantenimiento activo
+        if ($em->getRepository(\App\Entity\Mantenimiento::class)->findVigenteByAsset($asset) !== null) {
+            return;
+        }
         $estadoRepo = $em->getRepository(\App\Entity\EstadoEquipo::class);
         $nombre     = $asset->getPersona() !== null ? 'Asignado' : 'Disponible';
         $asset->setEstadoEquipo($estadoRepo->findOneBy(['nombre' => $nombre]));

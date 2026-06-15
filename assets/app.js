@@ -1,11 +1,5 @@
 import './stimulus_bootstrap.js';
 import 'bootstrap/dist/css/bootstrap.min.css';
-/*
- * Welcome to your app's main JavaScript file!
- *
- * This file will be included onto the page via the importmap() Twig function,
- * which should already be in your base.html.twig.
- */
 import './styles/app.css';
 
 function limpiarModales() {
@@ -21,8 +15,9 @@ function limpiarModales() {
     document.body.style.removeProperty('padding-right');
 }
 
-// Antes de que Turbo tome el snapshot — evita que el backdrop quede en caché
+// Antes de iniciar cualquier navegación Turbo — cierra modales abiertos
+document.addEventListener('turbo:before-visit', limpiarModales);
+// Antes de tomar snapshot de caché — garantiza que el snapshot esté limpio
 document.addEventListener('turbo:before-cache', limpiarModales);
-
-// Antes de renderizar la nueva página — limpieza defensiva
+// Antes de renderizar nueva página — limpieza defensiva
 document.addEventListener('turbo:before-render', limpiarModales);

@@ -332,6 +332,89 @@
 
 {# ══════════════ SIDEBAR — Historial (derecha) ══════════════ #}
 <div class="col-lg-4">
+
+    {# ── Mantenimiento vigente (aviso) ── #}
+    {% if mantenimientoVigente %}
+        <div class="ca-card mb-3" style="border-left:3px solid #d97706;">
+            <div class="ca-card-body">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-tools" style="color:#d97706;font-size:16px;"></i>
+                    <span style="font-weight:600;font-size:13px;color:#854d0e;">En mantenimiento</span>
+                    <span class="ca-pill reparacion ms-auto" style="font-size:11px;"><span class="dot"></span>En curso</span>
+                </div>
+                <div style="font-size:12px;color:var(--ca-muted);">
+                    {{ mantenimientoVigente.tipoMantenimiento.nombre }}
+                    · Desde {{ mantenimientoVigente.fechaInicio|date('d/m/Y') }}
+                </div>
+                {% if mantenimientoVigente.proveedor %}
+                    <div style="font-size:12px;color:var(--ca-muted);">{{ mantenimientoVigente.proveedor }}</div>
+                {% endif %}
+                <div class="d-flex gap-2 mt-2">
+                    <a href="{{ path('app_mantenimiento_show', {'id': mantenimientoVigente.id}) }}"
+                       class="btn btn-outline-secondary btn-sm" style="font-size:11px;height:26px;padding:0 8px;">
+                        Ver detalle
+                    </a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('app_mantenimiento_close', {'id': mantenimientoVigente.id}) }}"
+                           class="btn btn-primary btn-sm" style="font-size:11px;height:26px;padding:0 8px;">
+                            <i class="bi bi-check-circle me-1"></i>Cerrar
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {# ── Historial de mantenimientos ── #}
+    <div class="ca-card mb-3">
+        <div class="ca-card-header d-flex align-items-center justify-content-between">
+            <span>Mantenimiento</span>
+            {% if is_granted('ROLE_ADMIN') and not mantenimientoVigente %}
+                <a href="{{ path('app_mantenimiento_new', {'slug': asset.slug}) }}"
+                   class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                   style="height:26px;padding:0 9px;font-size:12px;">
+                    <i class="bi bi-plus-lg"></i>Abrir
+                </a>
+            {% endif %}
+        </div>
+
+        {% if mantenimientos is not empty %}
+            {% for m in mantenimientos %}
+                <div style="padding:12px 16px;border-top:1px solid var(--ca-border);{% if m.vigente %}background:var(--ca-bg-alt,#fffbeb);{% endif %}">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+                        <div style="font-weight:500;font-size:13px;">
+                            <a href="{{ path('app_mantenimiento_show', {'id': m.id}) }}" class="text-decoration-none">
+                                {{ m.tipoMantenimiento.nombre }}
+                            </a>
+                        </div>
+                        {% if m.vigente %}
+                            <span class="ca-pill reparacion" style="font-size:11px;flex-shrink:0;"><span class="dot"></span>En curso</span>
+                        {% else %}
+                            <span class="ca-pill inactivo" style="font-size:11px;flex-shrink:0;"><span class="dot"></span>Cerrado</span>
+                        {% endif %}
+                    </div>
+                    <div style="font-size:12px;color:var(--ca-muted);">
+                        {{ m.problema|length > 80 ? m.problema|slice(0, 80) ~ '…' : m.problema }}
+                    </div>
+                    <div style="font-size:11px;color:var(--ca-muted);margin-top:4px;">
+                        {{ m.fechaInicio|date('d/m/Y') }}
+                        {% if not m.vigente and m.fechaFin %}
+                            <span style="color:var(--ca-faint);"> · </span>{{ m.fechaFin|date('d/m/Y') }}
+                        {% endif %}
+                        {% if m.proveedor %}
+                            <span style="color:var(--ca-faint);"> · </span>{{ m.proveedor }}
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="ca-card-body">
+                <span style="color:var(--ca-muted);font-size:13px;">Sin registros de mantenimiento.</span>
+            </div>
+        {% endif %}
+    </div>
+
+    {# ── Historial de asignaciones ── #}
     <div class="ca-card">
         <div class="ca-card-header d-flex align-items-center justify-content-between">
             <span>Historial de asignaciones</span>
@@ -391,6 +474,7 @@
         {% endif %}
 
     </div>
+    </div>{# /ca-card historial asignaciones #}
 </div>{# /col-lg-4 #}
 
 </div>{# /row #}
