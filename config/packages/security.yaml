@@ -14,7 +14,7 @@ security:
 
     firewalls:
         dev:
-            pattern: ^/(_profiler|_wdt|assets|build)/
+            pattern: ^/(_profiler|_wdt|_error|assets|build)/
             security: false
         main:
             lazy: true
