@@ -43,7 +43,6 @@
                          style="background:var(--ca-bg); border:1px solid var(--ca-border);">
                         <span style="font-size:13px;">Activo en el sistema</span>
                         <div class="form-check form-switch mb-0">
-                            <input type="hidden" name="{{ form.activo.vars.full_name }}" value="0">
                             <input class="form-check-input" type="checkbox" role="switch"
                                    id="{{ form.activo.vars.id }}"
                                    name="{{ form.activo.vars.full_name }}"
@@ -115,6 +114,7 @@
     </div>
 
 </div>
+{{ form_widget(form._token) }}
 {{ form_end(form, {'render_rest': false}) }}
 
 {% if is_granted('ROLE_ADMIN') %}

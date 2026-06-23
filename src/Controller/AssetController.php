@@ -189,6 +189,20 @@ final class AssetController extends AbstractController
                 $this->applyAutoStatus($asset, $entityManager);
                 $historialService->registrarCambioAsignacion($asset, $asignacionAnterior);
 
+                $activeCategoria = $asset->getTipoEquipo()?->getCategoriaActivo();
+                if ($activeCategoria !== CategoriaActivo::Computer && ($d = $asset->getComputerDetail()) !== null) {
+                    $entityManager->remove($d);
+                }
+                if ($activeCategoria !== CategoriaActivo::Printer && ($d = $asset->getPrinterDetail()) !== null) {
+                    $entityManager->remove($d);
+                }
+                if ($activeCategoria !== CategoriaActivo::Tablet && ($d = $asset->getTabletDetail()) !== null) {
+                    $entityManager->remove($d);
+                }
+                if ($activeCategoria !== CategoriaActivo::Server && ($d = $asset->getServerDetail()) !== null) {
+                    $entityManager->remove($d);
+                }
+
                 if ($activeDetailForm !== null) {
                     $detail = $activeDetailForm->getData();
                     $detail->setAsset($asset);
