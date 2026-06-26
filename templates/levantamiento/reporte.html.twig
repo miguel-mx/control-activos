@@ -1,0 +1,221 @@
+{% extends 'base.html.twig' %}
+{% block title %}Reporte — {{ levantamiento.nombre }}{% endblock %}
+{% block page_title %}Reporte: {{ levantamiento.nombre }}{% endblock %}
+
+{% block breadcrumb %}
+    <div style="font-size:12px;color:var(--ca-muted);">
+        <a href="{{ path('app_levantamiento_index') }}" style="color:var(--ca-muted);text-decoration:none;">Levantamiento</a>
+        <span class="mx-1">/</span>
+        <a href="{{ path('app_levantamiento_show', {'slug': levantamiento.slug}) }}"
+           style="color:var(--ca-muted);text-decoration:none;">{{ levantamiento.nombre }}</a>
+        <span class="mx-1">/</span>Reporte
+    </div>
+{% endblock %}
+
+{% block topbar_actions %}
+    <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-printer me-1"></i>Imprimir
+    </button>
+{% endblock %}
+
+{% block body %}
+
+{# ─ Totales globales ─ #}
+{% set totalVerif  = 0 %}
+{% set totalFalt   = 0 %}
+{% set totalNoPert = 0 %}
+{% set totalNuevos = 0 %}
+{% for ub in levantamiento.ubicaciones %}
+    {% set totalVerif  = totalVerif  + ub.verificados.count %}
+    {% set totalFalt   = totalFalt   + ub.faltantes.count %}
+    {% set totalNoPert = totalNoPert + ub.noPertenece.count %}
+    {% set totalNuevos = totalNuevos + ub.nuevos.count %}
+{% endfor %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="ca-card p-3 text-center">
+            <div style="font-size:32px;font-weight:700;color:#16a34a;">{{ totalVerif }}</div>
+            <div style="font-size:12px;color:var(--ca-muted);">Verificados</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ca-card p-3 text-center">
+            <div style="font-size:32px;font-weight:700;color:#ef4444;">{{ totalFalt }}</div>
+            <div style="font-size:12px;color:var(--ca-muted);">Faltantes</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ca-card p-3 text-center">
+            <div style="font-size:32px;font-weight:700;color:#d97706;">{{ totalNoPert }}</div>
+            <div style="font-size:12px;color:var(--ca-muted);">Fuera de ubicación</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ca-card p-3 text-center">
+            <div style="font-size:32px;font-weight:700;color:#0891b2;">{{ totalNuevos }}</div>
+            <div style="font-size:12px;color:var(--ca-muted);">Nuevos (no en inventario)</div>
+        </div>
+    </div>
+</div>
+
+{# ─ Encabezado del reporte ─ #}
+<div class="ca-card mb-4 p-3" style="font-size:13px;">
+    <div class="row g-2">
+        <div class="col-sm-6">
+            <strong>Levantamiento:</strong> {{ levantamiento.nombre }}<br>
+            {% if levantamiento.descripcion %}
+                <strong>Descripción:</strong> {{ levantamiento.descripcion }}<br>
+            {% endif %}
+        </div>
+        <div class="col-sm-6" style="color:var(--ca-muted);">
+            <strong>Inicio:</strong> {{ levantamiento.fechaInicio|date('d/m/Y H:i') }}<br>
+            <strong>Cierre:</strong>
+            {{ levantamiento.fechaCierre ? levantamiento.fechaCierre|date('d/m/Y H:i') : 'En progreso' }}<br>
+            <strong>Creado por:</strong>
+            {{ levantamiento.creadoPor.nombre }} {{ levantamiento.creadoPor.apellidos }}
+        </div>
+    </div>
+</div>
+
+{# ─ Por ubicación ─ #}
+{% for ub in levantamiento.ubicaciones %}
+    {% set verifs   = ub.verificados %}
+    {% set falt     = ub.faltantes %}
+    {% set noPert   = ub.noPertenece %}
+    {% set nuevosUb = ub.nuevos %}
+
+    <div class="ca-card mb-3">
+        <div class="ca-card-header">
+            <span>
+                <i class="bi bi-geo-alt me-1"></i>{{ ub.location.nombre }}
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <span style="font-size:12px;color:var(--ca-muted);">
+                    {{ ub.porcentajeVerificado }}% verificado
+                </span>
+                {% if ub.cerrada %}
+                    <span class="ca-pill inactivo"><span class="dot"></span>Cerrada</span>
+                {% elseif ub.enProgreso %}
+                    <span class="ca-pill reparacion"><span class="dot"></span>En progreso</span>
+                {% else %}
+                    <span style="font-size:12px;color:var(--ca-muted);">Pendiente</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="p-3" style="font-size:13px;">
+
+        {# Verificados #}
+        {% if verifs.count > 0 %}
+            <div class="mb-3">
+                <div style="font-weight:600;color:#16a34a;margin-bottom:6px;">
+                    <i class="bi bi-check-circle-fill me-1"></i>Verificados ({{ verifs.count }})
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    {% for d in verifs %}
+                        <span style="font-family:monospace;background:rgba(22,163,74,.1);
+                              color:#166534;border-radius:5px;padding:2px 8px;font-size:12px;">
+                            {{ d.numeroInventario }}
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {# Faltantes #}
+        {% if falt.count > 0 %}
+            <div class="mb-3">
+                <div style="font-weight:600;color:#ef4444;margin-bottom:6px;">
+                    <i class="bi bi-x-circle-fill me-1"></i>Faltantes ({{ falt.count }})
+                </div>
+                <div class="table-responsive">
+                    <table class="ca-table" style="margin:0;">
+                        <thead>
+                            <tr>
+                                <th>Nº Inventario</th>
+                                <th>Tipo</th>
+                                <th>Marca / Modelo</th>
+                                <th>Persona asignada</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for asset in falt %}
+                            <tr>
+                                <td style="font-family:monospace;font-size:12px;">{{ asset.numeroInventario }}</td>
+                                <td style="font-size:12px;">{{ asset.tipoEquipo.nombre }}</td>
+                                <td style="font-size:12px;">
+                                    {{ asset.marca.nombre }}{% if asset.modelo %} · {{ asset.modelo }}{% endif %}
+                                </td>
+                                <td style="font-size:12px;color:var(--ca-muted);">
+                                    {{ asset.persona ? asset.persona.nombre ~ ' ' ~ asset.persona.apellidos : '—' }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+
+        {# No pertenecen #}
+        {% if noPert.count > 0 %}
+            <div class="mb-3">
+                <div style="font-weight:600;color:#d97706;margin-bottom:6px;">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Encontrados — no pertenecen aquí ({{ noPert.count }})
+                </div>
+                <div class="table-responsive">
+                    <table class="ca-table" style="margin:0;">
+                        <thead>
+                            <tr>
+                                <th>Nº Inventario</th>
+                                <th>Tipo</th>
+                                <th>Marca / Modelo</th>
+                                <th>Ubicación real</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for d in noPert %}
+                            <tr>
+                                <td style="font-family:monospace;font-size:12px;">{{ d.numeroInventario }}</td>
+                                <td style="font-size:12px;">{{ d.asset.tipoEquipo.nombre }}</td>
+                                <td style="font-size:12px;">
+                                    {{ d.asset.marca.nombre }}{% if d.asset.modelo %} · {{ d.asset.modelo }}{% endif %}
+                                </td>
+                                <td style="font-size:12px;color:var(--ca-muted);">
+                                    {{ d.asset.location ? d.asset.location.nombre : 'Sin ubicación' }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+
+        {# Nuevos #}
+        {% if nuevosUb.count > 0 %}
+            <div class="mb-0">
+                <div style="font-weight:600;color:#0891b2;margin-bottom:6px;">
+                    <i class="bi bi-plus-circle-fill me-1"></i>No encontrados en inventario ({{ nuevosUb.count }})
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    {% for d in nuevosUb %}
+                        <span style="font-family:monospace;background:rgba(8,145,178,.1);
+                              color:#0e7490;border-radius:5px;padding:2px 8px;font-size:12px;">
+                            {{ d.numeroInventario }}
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if verifs.count == 0 and falt.count == 0 and noPert.count == 0 and nuevosUb.count == 0 %}
+            <div style="color:var(--ca-muted);">Sin actividad registrada en esta ubicación.</div>
+        {% endif %}
+
+        </div>
+    </div>
+{% endfor %}
+
+{% endblock %}

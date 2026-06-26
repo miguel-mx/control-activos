@@ -1,0 +1,102 @@
+{% extends 'base.html.twig' %}
+{% block title %}Levantamiento de inventario{% endblock %}
+{% block page_title %}Levantamiento{% endblock %}
+
+{% block topbar_actions %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_levantamiento_new') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Nuevo levantamiento
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block body %}
+<div class="ca-card">
+    <div class="ca-card-header">
+        <span>Histórico de levantamientos</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="ca-table">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Fecha inicio</th>
+                    <th>Fecha cierre</th>
+                    <th>Creado por</th>
+                    <th>Ubicaciones</th>
+                    <th>Avance</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for lev in levantamientos %}
+                <tr>
+                    <td class="fw-medium">{{ lev.nombre }}</td>
+                    <td style="font-size:13px;">{{ lev.fechaInicio|date('d/m/Y') }}</td>
+                    <td style="font-size:13px;color:var(--ca-muted);">
+                        {{ lev.fechaCierre ? lev.fechaCierre|date('d/m/Y') : '—' }}
+                    </td>
+                    <td style="font-size:13px;color:var(--ca-muted);">
+                        {{ lev.creadoPor.nombre }} {{ lev.creadoPor.apellidos }}
+                    </td>
+                    <td style="font-size:13px;text-align:center;">
+                        {{ lev.ubicacionesCerradas }}/{{ lev.totalUbicaciones }}
+                    </td>
+                    <td style="min-width:120px;">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height:6px;">
+                                <div class="progress-bar bg-primary" style="width:{{ lev.porcentajeAvance }}%"></div>
+                            </div>
+                            <span style="font-size:12px;color:var(--ca-muted);white-space:nowrap;">{{ lev.porcentajeAvance }}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        {% if lev.cerrado %}
+                            <span class="ca-pill inactivo"><span class="dot"></span>Cerrado</span>
+                        {% else %}
+                            <span class="ca-pill reparacion"><span class="dot"></span>En progreso</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{{ path('app_levantamiento_show', {'slug': lev.slug}) }}"
+                               class="ca-action-btn secondary" title="Ver levantamiento">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ path('app_levantamiento_reporte', {'slug': lev.slug}) }}"
+                               class="ca-action-btn secondary" title="Ver reporte">
+                                <i class="bi bi-file-text"></i>
+                            </a>
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <form method="post"
+                                      action="{{ path('app_levantamiento_delete', {'slug': lev.slug}) }}"
+                                      onsubmit="return confirm('¿Eliminar el levantamiento «{{ lev.nombre|e('js') }}»? Se borrarán todos sus datos.')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_lev_' ~ lev.id) }}">
+                                    <button type="submit" class="ca-action-btn danger" title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8">
+                        <div class="ca-empty">
+                            <i class="bi bi-clipboard-check"></i>
+                            <h2>No hay levantamientos registrados</h2>
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <a href="{{ path('app_levantamiento_new') }}" class="btn btn-primary btn-sm">Crear el primero</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

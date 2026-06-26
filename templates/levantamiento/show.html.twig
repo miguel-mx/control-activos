@@ -1,0 +1,254 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ levantamiento.nombre }}{% endblock %}
+{% block page_title %}{{ levantamiento.nombre }}{% endblock %}
+
+{% block breadcrumb %}
+    <div style="font-size:12px;color:var(--ca-muted);">
+        <a href="{{ path('app_levantamiento_index') }}" style="color:var(--ca-muted);text-decoration:none;">Levantamiento</a>
+        <span class="mx-1">/</span>{{ levantamiento.nombre }}
+    </div>
+{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ path('app_levantamiento_reporte', {'slug': levantamiento.slug}) }}"
+       class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-file-text me-1"></i>Ver reporte
+    </a>
+    {% if is_granted('ROLE_ADMIN') %}
+        <form method="post"
+              action="{{ path('app_levantamiento_delete', {'slug': levantamiento.slug}) }}"
+              class="d-inline"
+              onsubmit="return confirm('¿Eliminar «{{ levantamiento.nombre|e('js') }}»? Se borrarán todos sus datos y no se puede deshacer.')">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete_lev_' ~ levantamiento.id) }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-trash me-1"></i>Eliminar
+            </button>
+        </form>
+    {% endif %}
+    {% if is_granted('ROLE_ADMIN') and levantamiento.enProgreso %}
+        <form method="post"
+              action="{{ path('app_levantamiento_cerrar', {'slug': levantamiento.slug}) }}"
+              class="d-inline"
+              onsubmit="return confirm('¿Cerrar el levantamiento completo? Esta acción no se puede deshacer.')">
+            <input type="hidden" name="_token" value="{{ csrf_token('cerrar_lev_' ~ levantamiento.id) }}">
+            <button type="submit" class="btn btn-success btn-sm">
+                <i class="bi bi-check-all me-1"></i>Cerrar levantamiento
+            </button>
+        </form>
+    {% endif %}
+{% endblock %}
+
+{% set totalUbicacionesSistema = levantamiento.totalUbicaciones + locationsDisponibles|length %}
+{% set cerradas   = levantamiento.ubicacionesCerradas %}
+{% set incluidas  = levantamiento.totalUbicaciones %}
+{% set pctCerradas = incluidas > 0 ? ((cerradas / incluidas) * 100)|round : 0 %}
+
+{% block body %}
+
+{# ── Resumen ── #}
+<div class="row g-3 mb-4">
+
+    {# Ubicaciones incluidas vs total del sistema #}
+    <div class="col-sm-6 col-lg-3">
+        <div class="ca-card p-3">
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ca-muted);margin-bottom:8px;">
+                Ubicaciones incluidas
+            </div>
+            <div class="d-flex align-items-baseline gap-1">
+                <span style="font-size:32px;font-weight:700;color:var(--ca-accent);line-height:1;">{{ incluidas }}</span>
+                <span style="font-size:14px;color:var(--ca-muted);">de {{ totalUbicacionesSistema }}</span>
+            </div>
+            <div style="font-size:11px;color:var(--ca-muted);margin-top:4px;">
+                ubicaciones activas en el sistema
+            </div>
+        </div>
+    </div>
+
+    {# Cerradas vs incluidas #}
+    <div class="col-sm-6 col-lg-3">
+        <div class="ca-card p-3">
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ca-muted);margin-bottom:8px;">
+                Cerradas
+            </div>
+            <div class="d-flex align-items-baseline gap-1">
+                <span style="font-size:32px;font-weight:700;color:{% if cerradas == incluidas and incluidas > 0 %}#16a34a{% else %}var(--ca-text){% endif %};line-height:1;">
+                    {{ cerradas }}
+                </span>
+                <span style="font-size:14px;color:var(--ca-muted);">de {{ incluidas }}</span>
+            </div>
+            {% if incluidas > 0 %}
+                <div class="progress mt-2" style="height:4px;">
+                    <div class="progress-bar {% if pctCerradas == 100 %}bg-success{% else %}bg-primary{% endif %}"
+                         style="width:{{ pctCerradas }}%"></div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# Fecha inicio #}
+    <div class="col-sm-6 col-lg-3">
+        <div class="ca-card p-3">
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ca-muted);margin-bottom:8px;">
+                Inicio
+            </div>
+            <div style="font-size:18px;font-weight:600;color:var(--ca-text);line-height:1.2;">
+                {{ levantamiento.fechaInicio|format_date(pattern="d 'de' MMMM yyyy", locale='es') }}
+            </div>
+            <div style="font-size:11px;color:var(--ca-muted);margin-top:4px;">
+                {{ levantamiento.fechaInicio|date('H:i') }} h
+            </div>
+        </div>
+    </div>
+
+    {# Cierre #}
+    <div class="col-sm-6 col-lg-3">
+        <div class="ca-card p-3">
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ca-muted);margin-bottom:8px;">
+                Cierre
+            </div>
+            {% if levantamiento.cerrado %}
+                <div style="font-size:18px;font-weight:600;color:var(--ca-text);line-height:1.2;">
+                    {{ levantamiento.fechaCierre|format_date(pattern="d 'de' MMMM yyyy", locale='es') }}
+                </div>
+                <div style="font-size:11px;color:var(--ca-muted);margin-top:4px;">
+                    {{ levantamiento.fechaCierre|date('H:i') }} h
+                </div>
+            {% else %}
+                <div style="margin-top:4px;">
+                    <span class="ca-pill reparacion"><span class="dot"></span>En progreso</span>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+{# ── Descripción ── #}
+{% if levantamiento.descripcion %}
+    <div class="ca-card mb-4 p-3" style="font-size:13px;color:var(--ca-muted);">
+        <i class="bi bi-info-circle me-1"></i>{{ levantamiento.descripcion }}
+    </div>
+{% endif %}
+
+{# ── Agregar ubicación ── #}
+{% if is_granted('ROLE_ADMIN') and levantamiento.enProgreso and locationsDisponibles|length > 0 %}
+<div class="ca-card mb-4 p-3">
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px;">
+        <i class="bi bi-plus-circle me-1"></i>Agregar ubicación al levantamiento
+    </div>
+    <form method="post" action="{{ path('app_levantamiento_agregar_ubicacion', {'slug': levantamiento.slug}) }}"
+          class="d-flex gap-2 align-items-center flex-wrap">
+        <input type="hidden" name="_token" value="{{ csrf_token('agregar_ub_' ~ levantamiento.id) }}">
+        <select name="location_id" class="form-select form-select-sm" style="max-width:320px;" required>
+            <option value="">— Seleccionar ubicación —</option>
+            {% for loc in locationsDisponibles %}
+                <option value="{{ loc.id }}">{{ loc.nombre }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">
+            <i class="bi bi-arrow-right-circle me-1"></i>Ir a levantar
+        </button>
+    </form>
+</div>
+{% elseif is_granted('ROLE_ADMIN') and levantamiento.enProgreso and locationsDisponibles|length == 0 and levantamiento.totalUbicaciones > 0 %}
+<div class="ca-card mb-4 p-3" style="font-size:13px;color:var(--ca-muted);">
+    <i class="bi bi-check2-all me-1 text-success"></i>Todas las ubicaciones activas ya fueron agregadas a este levantamiento.
+</div>
+{% endif %}
+
+{# ── Ubicaciones ── #}
+<div class="ca-card">
+    <div class="ca-card-header">
+        <span>Ubicaciones auditadas</span>
+        <span style="font-size:12px;color:var(--ca-muted);">
+            {{ levantamiento.ubicacionesCerradas }} de {{ levantamiento.totalUbicaciones }} cerradas
+        </span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="ca-table">
+            <thead>
+                <tr>
+                    <th>Ubicación</th>
+                    <th style="text-align:center;">Esperados</th>
+                    <th style="text-align:center;">Verificados</th>
+                    <th style="text-align:center;">Otros</th>
+                    <th style="min-width:140px;">Progreso</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for ub in levantamiento.ubicaciones %}
+                {% set verificados = ub.verificados.count %}
+                {% set noPertenece = ub.noPertenece.count %}
+                {% set nuevos = ub.nuevos.count %}
+                {% set faltantes = ub.faltantes.count %}
+                {% set esperados = ub.totalEsperados %}
+                {% set pct = ub.porcentajeVerificado %}
+                <tr>
+                    <td class="fw-medium">{{ ub.location.nombre }}</td>
+                    <td style="text-align:center;font-size:13px;">{{ esperados }}</td>
+                    <td style="text-align:center;font-size:13px;">
+                        <span style="color:{% if verificados > 0 %}var(--ca-accent){% else %}var(--ca-muted){% endif %};">
+                            {{ verificados }}
+                        </span>
+                    </td>
+                    <td style="text-align:center;font-size:12px;color:var(--ca-muted);">
+                        {% if noPertenece > 0 %}
+                            <span class="badge bg-warning text-dark me-1" title="No pertenecen">{{ noPertenece }}</span>
+                        {% endif %}
+                        {% if nuevos > 0 %}
+                            <span class="badge bg-info" title="Nuevos">{{ nuevos }}</span>
+                        {% endif %}
+                        {% if noPertenece == 0 and nuevos == 0 %}—{% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height:6px;">
+                                <div class="progress-bar {% if pct == 100 %}bg-success{% else %}bg-primary{% endif %}"
+                                     style="width:{{ pct }}%"></div>
+                            </div>
+                            <span style="font-size:12px;color:var(--ca-muted);white-space:nowrap;">{{ pct }}%</span>
+                        </div>
+                    </td>
+                    <td>
+                        {% if ub.cerrada %}
+                            <span class="ca-pill inactivo"><span class="dot"></span>Cerrada</span>
+                        {% elseif ub.enProgreso %}
+                            <span class="ca-pill reparacion"><span class="dot"></span>En progreso</span>
+                        {% else %}
+                            <span class="ca-pill" style="--dot-color:#94a3b8;">
+                                <span class="dot"></span>Pendiente
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ path('app_levantamiento_ubicacion', {
+                                'slug': levantamiento.slug,
+                                'id': ub.id
+                            }) }}"
+                           class="ca-action-btn secondary"
+                           title="{{ ub.cerrada ? 'Ver detalle' : 'Ir a levantar' }}">
+                            <i class="bi bi-{{ ub.cerrada ? 'eye' : 'arrow-right-circle' }}"></i>
+                        </a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="7">
+                        <div class="ca-empty">
+                            <i class="bi bi-geo-alt"></i>
+                            <h2>Aún no hay ubicaciones en este levantamiento</h2>
+                            <p style="font-size:13px;color:var(--ca-muted);">
+                                Usa el formulario de arriba para agregar la primera ubicación a auditar.
+                            </p>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

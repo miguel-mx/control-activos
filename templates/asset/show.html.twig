@@ -442,9 +442,21 @@
                                 <span style="color:var(--ca-muted);">Sin encargado</span>
                             {% endif %}
                         </div>
-                        {% if h.vigente %}
-                            <span class="ca-pill activo" style="font-size:11px;flex-shrink:0;"><span class="dot"></span>Vigente</span>
-                        {% endif %}
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            {% if h.vigente %}
+                                <span class="ca-pill activo" style="font-size:11px;"><span class="dot"></span>Vigente</span>
+                            {% endif %}
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <form method="post"
+                                      action="{{ path('app_asset_asignacion_delete', {'slug': asset.slug, 'id': h.id}) }}"
+                                      onsubmit="return confirm('¿Eliminar este registro de asignación? No se puede deshacer.')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_asig_' ~ h.id) }}">
+                                    <button type="submit" class="ca-action-btn danger" title="Eliminar registro" style="width:22px;height:22px;font-size:11px;">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
                     </div>
 
                     <div style="font-size:12px;color:var(--ca-muted);">
@@ -458,6 +470,9 @@
                         Desde {{ h.fechaInicio|date('d/m/Y') }}
                         {% if not h.vigente %}
                             <span style="color:var(--ca-faint);"> · </span>Hasta {{ h.fechaFin|date('d/m/Y') }}
+                        {% endif %}
+                        {% if h.registradoPor %}
+                            <span style="color:var(--ca-faint);"> · </span>por {{ h.registradoPor.nombre }} {{ h.registradoPor.apellidos }}
                         {% endif %}
                     </div>
 

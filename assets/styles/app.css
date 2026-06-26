@@ -536,6 +536,9 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
 .ca-action-btn.secondary { border-color: transparent; }
 .ca-action-btn.secondary:hover { border-color: var(--ca-border); }
 
+.ca-action-btn.danger { border-color: transparent; color: var(--ca-muted); }
+.ca-action-btn.danger:hover { color: #ef4444; background: rgba(239,68,68,.08); border-color: transparent; }
+
 /* ─── Catalog subnav tabs ─── */
 .ca-subnav {
   display: flex;

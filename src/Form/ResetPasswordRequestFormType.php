@@ -15,6 +15,7 @@ class ResetPasswordRequestFormType extends AbstractType
     {
         $builder->add('email', EmailType::class, [
             'label'       => 'Correo electrónico',
+            'attr'        => ['placeholder' => 'usuario@matmor.unam.mx'],
             'constraints' => [
                 new NotBlank(['message' => 'Ingresa tu correo electrónico.']),
                 new Email(['message' => 'Correo electrónico no válido.']),

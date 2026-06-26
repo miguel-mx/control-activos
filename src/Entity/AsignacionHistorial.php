@@ -38,6 +38,10 @@ class AsignacionHistorial
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notas = null;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?SystemUser $registradoPor = null;
+
     public function getId(): ?int { return $this->id; }
 
     public function getAsset(): ?Asset { return $this->asset; }
@@ -93,6 +97,14 @@ class AsignacionHistorial
     public function setNotas(?string $notas): static
     {
         $this->notas = $notas;
+        return $this;
+    }
+
+    public function getRegistradoPor(): ?SystemUser { return $this->registradoPor; }
+
+    public function setRegistradoPor(?SystemUser $registradoPor): static
+    {
+        $this->registradoPor = $registradoPor;
         return $this;
     }
 

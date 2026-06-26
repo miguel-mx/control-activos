@@ -1,0 +1,398 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ levUbicacion.location.nombre }} — {{ levantamiento.nombre }}{% endblock %}
+{% block page_title %}{{ levUbicacion.location.nombre }}{% endblock %}
+
+{% block breadcrumb %}
+    <div style="font-size:12px;color:var(--ca-muted);">
+        <a href="{{ path('app_levantamiento_index') }}" style="color:var(--ca-muted);text-decoration:none;">Levantamiento</a>
+        <span class="mx-1">/</span>
+        <a href="{{ path('app_levantamiento_show', {'slug': levantamiento.slug}) }}"
+           style="color:var(--ca-muted);text-decoration:none;">{{ levantamiento.nombre }}</a>
+        <span class="mx-1">/</span>{{ levUbicacion.location.nombre }}
+    </div>
+{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ path('app_levantamiento_show', {'slug': levantamiento.slug}) }}"
+       class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Volver
+    </a>
+    {% if is_granted('ROLE_ADMIN') and levantamiento.enProgreso and not levUbicacion.cerrada %}
+        <form method="post"
+              action="{{ path('app_levantamiento_cerrar_ubicacion', {'slug': levantamiento.slug, 'id': levUbicacion.id}) }}"
+              onsubmit="return confirm('¿Cerrar esta ubicación? Ya no se podrán escanear activos aquí.')">
+            <input type="hidden" name="_token" value="{{ csrf_token('cerrar_ub_' ~ levUbicacion.id) }}">
+            <button type="submit" class="btn btn-success btn-sm">
+                <i class="bi bi-check-circle me-1"></i>Cerrar ubicación
+            </button>
+        </form>
+    {% endif %}
+{% endblock %}
+
+{% set verificados = levUbicacion.verificados %}
+{% set noPertenece = levUbicacion.noPertenece %}
+{% set nuevos      = levUbicacion.nuevos %}
+{% set esperados   = levUbicacion.totalEsperados %}
+{% set pct         = levUbicacion.porcentajeVerificado %}
+{% set cerrada     = levUbicacion.cerrada %}
+
+{% set verificadosIds = [] %}
+{% for e in verificados %}
+    {% set verificadosIds = verificadosIds|merge([e.asset.id]) %}
+{% endfor %}
+
+{% block stylesheets %}
+<style>
+.asset-row { transition: opacity .25s, background .25s; }
+.asset-row.pending  { opacity: .4; }
+.asset-row.verified { opacity: 1; }
+.asset-row.faltante { opacity: 1; background: rgba(239,68,68,.05); }
+.asset-row.faltante td { color: #b91c1c !important; }
+</style>
+{% endblock %}
+
+{% block body %}
+
+{# ── Barra de progreso + scan ── #}
+<div class="ca-card mb-4 p-3">
+    <div class="d-flex justify-content-between align-items-center mb-1">
+        <div class="d-flex align-items-center gap-3" style="font-size:13px;">
+            <span>
+                <strong id="count-verificados" style="color:var(--ca-accent);">{{ verificados.count }}</strong>
+                <span style="color:var(--ca-muted);"> / {{ esperados }} verificados</span>
+            </span>
+            {% if noPertenece.count > 0 or nuevos.count > 0 %}
+                <span id="hallazgos-badge" style="color:#d97706;font-size:12px;">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    <span id="count-hallazgos">{{ noPertenece.count + nuevos.count }}</span> hallazgo{{ (noPertenece.count + nuevos.count) != 1 ? 's' }}
+                </span>
+            {% else %}
+                <span id="hallazgos-badge" style="color:#d97706;font-size:12px;display:none;">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    <span id="count-hallazgos">0</span> hallazgos
+                </span>
+            {% endif %}
+        </div>
+        <span id="pct-label" style="font-size:14px;font-weight:600;">{{ pct }}%</span>
+    </div>
+
+    <div class="progress mb-3" style="height:7px;">
+        <div id="progress-bar"
+             class="progress-bar {% if pct == 100 %}bg-success{% else %}bg-primary{% endif %}"
+             style="width:{{ pct }}%;transition:width .3s;"></div>
+    </div>
+
+    {% if cerrada %}
+        <div style="font-size:12px;color:var(--ca-muted);">
+            <i class="bi bi-check-circle-fill text-success me-1"></i>
+            Cerrada el {{ levUbicacion.cerradoEn|date('d/m/Y H:i') }}
+            {% if levUbicacion.responsable %}
+                por {{ levUbicacion.responsable.nombre }} {{ levUbicacion.responsable.apellidos }}
+            {% endif %}
+        </div>
+    {% else %}
+        <form id="scan-form" class="d-flex gap-2 align-items-center">
+            <input type="hidden" id="scan-csrf" value="{{ csrf_token('verificar_' ~ levUbicacion.id) }}">
+            <input type="text" id="scan-input"
+                   class="form-control form-control-sm"
+                   placeholder="Escanea o escribe el número de inventario…"
+                   autocomplete="off" autofocus
+                   style="max-width:320px;font-family:monospace;letter-spacing:.05em;">
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="bi bi-upc-scan me-1"></i>Verificar
+            </button>
+        </form>
+        <div id="scan-feedback" class="mt-2" style="font-size:13px;min-height:20px;"></div>
+    {% endif %}
+</div>
+
+{# ── Lista unificada de activos ── #}
+<div class="ca-card mb-3">
+    <div class="ca-card-header">
+        <span><i class="bi bi-list-check me-1"></i>Activos esperados</span>
+        <span style="font-size:12px;color:var(--ca-muted);">
+            {{ verificados.count }} verificados · {{ (esperados - verificados.count) }} pendientes
+            {% if cerrada and (esperados - verificados.count) > 0 %}
+                · <span style="color:#ef4444;">{{ esperados - verificados.count }} faltantes</span>
+            {% endif %}
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="ca-table">
+            <thead>
+                <tr>
+                    <th>Nº Inventario</th>
+                    <th>Tipo</th>
+                    <th>Marca / Modelo</th>
+                    <th>Asignado a</th>
+                    <th style="text-align:center;width:52px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+
+            {# Pendientes primero #}
+            {% for asset in levUbicacion.location.assets %}
+                {% if asset.activo and asset.id not in verificadosIds %}
+                    <tr id="asset-row-{{ asset.id }}"
+                        class="asset-row {{ cerrada ? 'faltante' : 'pending' }}">
+                        <td style="font-family:monospace;font-size:13px;">{{ asset.numeroInventario }}</td>
+                        <td style="font-size:13px;">{{ asset.tipoEquipo.nombre }}</td>
+                        <td style="font-size:13px;">
+                            {{ asset.marca.nombre }}{% if asset.modelo %} · {{ asset.modelo }}{% endif %}
+                        </td>
+                        <td style="font-size:13px;">
+                            {{ asset.persona ? asset.persona.nombre ~ ' ' ~ asset.persona.apellidos : '—' }}
+                        </td>
+                        <td style="text-align:center;" id="asset-status-{{ asset.id }}">
+                            {% if cerrada %}
+                                <i class="bi bi-x-circle-fill text-danger" style="font-size:1.15rem;"></i>
+                            {% else %}
+                                <i class="bi bi-circle" style="color:#cbd5e1;font-size:1.1rem;"></i>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endif %}
+            {% endfor %}
+
+            {# Verificados al final #}
+            {% for asset in levUbicacion.location.assets %}
+                {% if asset.activo and asset.id in verificadosIds %}
+                    <tr id="asset-row-{{ asset.id }}" class="asset-row verified">
+                        <td style="font-family:monospace;font-size:13px;">{{ asset.numeroInventario }}</td>
+                        <td style="font-size:13px;">{{ asset.tipoEquipo.nombre }}</td>
+                        <td style="font-size:13px;">
+                            {{ asset.marca.nombre }}{% if asset.modelo %} · {{ asset.modelo }}{% endif %}
+                        </td>
+                        <td style="font-size:13px;">
+                            {{ asset.persona ? asset.persona.nombre ~ ' ' ~ asset.persona.apellidos : '—' }}
+                        </td>
+                        <td style="text-align:center;" id="asset-status-{{ asset.id }}">
+                            <i class="bi bi-check-circle-fill text-success" style="font-size:1.15rem;"></i>
+                        </td>
+                    </tr>
+                {% endif %}
+            {% endfor %}
+
+            {% if esperados == 0 %}
+                <tr>
+                    <td colspan="5">
+                        <div class="ca-empty">
+                            <i class="bi bi-inbox"></i>
+                            <h2>No hay activos asignados a esta ubicación</h2>
+                        </div>
+                    </td>
+                </tr>
+            {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{# ── Hallazgos adicionales (colapsable) ── #}
+{% set totalHallazgos = noPertenece.count + nuevos.count %}
+<div class="ca-card" id="hallazgos-card" {% if totalHallazgos == 0 %}style="display:none;"{% endif %}>
+    <div class="ca-card-header"
+         style="cursor:pointer;user-select:none;"
+         data-bs-toggle="collapse"
+         data-bs-target="#hallazgos-body"
+         aria-expanded="{{ totalHallazgos > 0 ? 'true' : 'false' }}">
+        <span>
+            <i class="bi bi-exclamation-circle me-1" style="color:#d97706;"></i>
+            Hallazgos adicionales
+        </span>
+        <div class="d-flex align-items-center gap-2">
+            {% if noPertenece.count > 0 %}
+                <span class="badge" style="background:#d97706;" id="badge-no-pertenece">
+                    {{ noPertenece.count }} fuera de lugar
+                </span>
+            {% else %}
+                <span class="badge" style="background:#d97706;display:none;" id="badge-no-pertenece">
+                    0 fuera de lugar
+                </span>
+            {% endif %}
+            {% if nuevos.count > 0 %}
+                <span class="badge bg-info" id="badge-nuevos">{{ nuevos.count }} nuevos</span>
+            {% else %}
+                <span class="badge bg-info" id="badge-nuevos" style="display:none;">0 nuevos</span>
+            {% endif %}
+            <i class="bi bi-chevron-down" style="font-size:11px;color:var(--ca-muted);"></i>
+        </div>
+    </div>
+    <div class="collapse show" id="hallazgos-body">
+        <div class="p-3" style="font-size:13px;">
+
+            {# No pertenecen #}
+            <div id="no-pertenece-section" {% if noPertenece.count == 0 %}style="display:none;"{% endif %}>
+                <div style="font-weight:600;color:#d97706;margin-bottom:6px;">
+                    <i class="bi bi-arrow-left-right me-1"></i>Encontrados aquí, pertenecen a otra ubicación
+                </div>
+                <table class="ca-table mb-3" style="font-size:12px;">
+                    <thead>
+                        <tr><th>Nº Inventario</th><th>Tipo</th><th>Marca / Modelo</th><th>Ubicación real</th></tr>
+                    </thead>
+                    <tbody id="no-pertenece-tbody">
+                    {% for e in noPertenece %}
+                        <tr>
+                            <td style="font-family:monospace;">{{ e.numeroInventario }}</td>
+                            <td>{{ e.asset.tipoEquipo.nombre }}</td>
+                            <td>{{ e.asset.marca.nombre }}{% if e.asset.modelo %} · {{ e.asset.modelo }}{% endif %}</td>
+                            <td style="color:var(--ca-muted);">{{ e.asset.location ? e.asset.location.nombre : 'Sin ubicación' }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {# Nuevos #}
+            <div id="nuevos-section" {% if nuevos.count == 0 %}style="display:none;"{% endif %}>
+                <div style="font-weight:600;color:#0891b2;margin-bottom:6px;">
+                    <i class="bi bi-plus-circle me-1"></i>Escaneados, no están en el inventario
+                </div>
+                <table class="ca-table" style="font-size:12px;">
+                    <thead>
+                        <tr><th>Nº Inventario</th><th>Hora</th></tr>
+                    </thead>
+                    <tbody id="nuevos-tbody">
+                    {% for e in nuevos %}
+                        <tr>
+                            <td style="font-family:monospace;">{{ e.numeroInventario }}</td>
+                            <td style="color:var(--ca-muted);">{{ e.registradoEn|date('H:i') }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block javascripts %}
+{{ parent() }}
+{% if levantamiento.enProgreso and not levUbicacion.cerrada %}
+<script>
+document.addEventListener('turbo:load', function () {
+    const form = document.getElementById('scan-form');
+    if (!form) return;
+
+    const input    = document.getElementById('scan-input');
+    const feedback = document.getElementById('scan-feedback');
+    const csrf     = document.getElementById('scan-csrf').value;
+    const url      = '{{ path('app_levantamiento_verificar', {'slug': levantamiento.slug, 'id': levUbicacion.id}) }}';
+
+    let hallazgosCount = {{ noPertenece.count + nuevos.count }};
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const numero = input.value.trim();
+        if (!numero) return;
+
+        feedback.textContent = 'Verificando…';
+
+        try {
+            const res  = await fetch(url, {
+                method: 'POST',
+                body: new URLSearchParams({ _token: csrf, numero_inventario: numero }),
+            });
+            const data = await res.json();
+
+            if (!data.ok) {
+                const isDup = data.tipo === 'duplicado';
+                feedback.innerHTML = `<span class="text-${isDup ? 'warning' : 'danger'}">
+                    <i class="bi bi-${isDup ? 'exclamation-triangle' : 'x-circle'} me-1"></i>${data.error}</span>`;
+                return;
+            }
+
+            if (data.tipo === 'verificado') {
+                markVerified(data.assetId);
+                updateProgress(data.verificados, data.totalEsperados, data.porcentaje);
+                feedback.innerHTML = `<span class="text-success">
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    <strong>${data.numeroInventario}</strong> verificado —
+                    ${data.tipoEquipo} ${data.marca || ''} ${data.modelo || ''}</span>`;
+
+            } else if (data.tipo === 'no_pertenece') {
+                addHallazgo('no_pertenece', data);
+                feedback.innerHTML = `<span class="text-warning">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    <strong>${data.numeroInventario}</strong> pertenece a <em>${data.ubicacionReal}</em> — registrado.</span>`;
+
+            } else if (data.tipo === 'nuevo') {
+                addHallazgo('nuevo', data.numeroInventario);
+                feedback.innerHTML = `<span class="text-info">
+                    <i class="bi bi-plus-circle-fill me-1"></i>
+                    <strong>${data.numeroInventario}</strong> no está en el inventario — registrado.</span>`;
+            }
+
+        } catch {
+            feedback.innerHTML = '<span class="text-danger">Error de conexión. Inténtalo de nuevo.</span>';
+        } finally {
+            input.value = '';
+            input.focus();
+        }
+    });
+
+    function markVerified(assetId) {
+        const row    = document.getElementById('asset-row-' + assetId);
+        const status = document.getElementById('asset-status-' + assetId);
+        if (row) {
+            row.classList.remove('pending');
+            row.classList.add('verified');
+            // Move to end of tbody so pending items stay on top
+            row.parentNode.appendChild(row);
+        }
+        if (status) {
+            status.innerHTML = '<i class="bi bi-check-circle-fill text-success" style="font-size:1.15rem;"></i>';
+        }
+    }
+
+    function updateProgress(verificados, total, pct) {
+        document.getElementById('count-verificados').textContent = verificados;
+        document.getElementById('pct-label').textContent = pct + '%';
+        const bar = document.getElementById('progress-bar');
+        bar.style.width = pct + '%';
+        if (pct >= 100) bar.classList.replace('bg-primary', 'bg-success');
+    }
+
+    function addHallazgo(tipo, data) {
+        hallazgosCount++;
+        document.getElementById('count-hallazgos').textContent = hallazgosCount;
+        document.getElementById('hallazgos-badge').style.display = '';
+        document.getElementById('hallazgos-card').style.display  = '';
+
+        // Ensure collapse is open
+        const body = document.getElementById('hallazgos-body');
+        if (!body.classList.contains('show')) body.classList.add('show');
+
+        if (tipo === 'no_pertenece') {
+            document.getElementById('no-pertenece-section').style.display = '';
+            const badge = document.getElementById('badge-no-pertenece');
+            badge.style.display = '';
+            badge.textContent = (parseInt(badge.textContent) || 0) + 1 + ' fuera de lugar';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td style="font-family:monospace;">${data.numeroInventario}</td>
+                <td>${data.tipoEquipo}</td>
+                <td>${data.marca || ''}${data.modelo ? ' · ' + data.modelo : ''}</td>
+                <td style="color:var(--ca-muted);">${data.ubicacionReal}</td>`;
+            document.getElementById('no-pertenece-tbody').appendChild(tr);
+
+        } else {
+            document.getElementById('nuevos-section').style.display = '';
+            const badge = document.getElementById('badge-nuevos');
+            badge.style.display = '';
+            badge.textContent = (parseInt(badge.textContent) || 0) + 1 + ' nuevos';
+
+            const now = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+            const tr  = document.createElement('tr');
+            tr.innerHTML = `<td style="font-family:monospace;">${data}</td>
+                <td style="color:var(--ca-muted);">${now}</td>`;
+            document.getElementById('nuevos-tbody').appendChild(tr);
+        }
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

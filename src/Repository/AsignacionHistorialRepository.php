@@ -32,4 +32,19 @@ class AsignacionHistorialRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** @return AsignacionHistorial[] */
+    public function findLatest(int $limit = 8): array
+    {
+        return $this->createQueryBuilder('h')
+            ->addSelect('a', 'p', 'l', 'u')
+            ->join('h.asset', 'a')
+            ->leftJoin('h.persona', 'p')
+            ->leftJoin('h.location', 'l')
+            ->leftJoin('h.registradoPor', 'u')
+            ->orderBy('h.fechaInicio', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
 }

@@ -19,7 +19,8 @@
        class="ca-nav-item{{ current_route starts with 'app_persona' and not (current_route starts with 'app_tipo_persona') ? ' active' : '' }}">
         <i class="bi bi-people"></i>Personas
     </a>
-    <a href="#" class="ca-nav-item disabled">
+    <a href="{{ path('app_levantamiento_index') }}"
+       class="ca-nav-item{{ current_route starts with 'app_levantamiento' ? ' active' : '' }}">
         <i class="bi bi-clipboard-check"></i>Levantamiento
     </a>
     <a href="{{ path('app_mantenimiento_index') }}"

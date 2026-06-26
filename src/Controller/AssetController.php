@@ -14,6 +14,7 @@ use App\Form\ComputerDetailType;
 use App\Form\PrinterDetailType;
 use App\Form\ServerDetailType;
 use App\Form\TabletDetailType;
+use App\Entity\AsignacionHistorial;
 use App\Repository\AsignacionHistorialRepository;
 use App\Repository\AssetRepository;
 use App\Repository\EstadoEquipoRepository;
@@ -282,6 +283,24 @@ final class AssetController extends AbstractController
             $this->addFlash('error', 'Acción no válida. Por favor, inténtalo de nuevo.');
         }
         return $this->redirectToRoute('app_asset_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{slug}/asignacion/{id}/delete', name: 'app_asset_asignacion_delete', methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function deleteAsignacion(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, AsignacionHistorial $asignacionHistorial, EntityManagerInterface $entityManager): Response
+    {
+        if ($this->isCsrfTokenValid('delete_asig_' . $asignacionHistorial->getId(), $request->getPayload()->getString('_token'))) {
+            try {
+                $entityManager->remove($asignacionHistorial);
+                $entityManager->flush();
+                $this->addFlash('success', 'Registro de asignación eliminado.');
+            } catch (\Exception) {
+                $this->addFlash('error', 'No se pudo eliminar el registro.');
+            }
+        } else {
+            $this->addFlash('error', 'Acción no válida.');
+        }
+        return $this->redirectToRoute('app_asset_show', ['slug' => $asset->getSlug()], Response::HTTP_SEE_OTHER);
     }
 
     private function resolveDetailForm(

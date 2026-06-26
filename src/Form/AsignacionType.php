@@ -25,8 +25,8 @@ class AsignacionType extends AbstractType
                 'label'        => 'Encargado',
                 'query_builder' => fn($repo) => $repo->createQueryBuilder('p')
                     ->where('p.activo = true')
-                    ->orderBy('p.apellidos', 'ASC')
-                    ->addOrderBy('p.nombre', 'ASC'),
+                    ->orderBy('p.nombre', 'ASC')
+                    ->addOrderBy('p.apellidos', 'ASC'),
             ])
             ->add('location', EntityType::class, [
                 'class'        => Location::class,
