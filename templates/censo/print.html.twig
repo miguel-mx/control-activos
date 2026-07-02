@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Censo de Activos</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; font-size: 11pt; color: #111; background: #fff; padding: 16px 24px; }
+
+        .print-bar {
+            position: fixed; top: 0; left: 0; right: 0;
+            background: #1e293b; color: #fff;
+            padding: 8px 20px; display: flex; align-items: center; justify-content: space-between;
+            font-size: 10pt; z-index: 100;
+        }
+        .print-bar a { color: #94a3b8; text-decoration: none; font-size: 9pt; }
+        .btn-print { background: #3b82f6; color: #fff; border: none; padding: 5px 16px; border-radius: 4px; font-size: 10pt; cursor: pointer; }
+        .contenido { margin-top: 46px; }
+
+        .doc-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 14px; }
+        .doc-titulo { font-size: 16pt; font-weight: 700; }
+        .doc-meta { font-size: 9pt; color: #444; text-align: right; line-height: 1.7; }
+
+        .resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+        .resumen-caja { border: 1px solid #ccc; border-radius: 4px; padding: 8px; text-align: center; }
+        .resumen-num { font-size: 18pt; font-weight: 700; line-height: 1.1; }
+        .resumen-lbl { font-size: 8pt; color: #555; margin-top: 2px; }
+
+        .seccion { margin-bottom: 18px; page-break-inside: avoid; }
+        .sec-titulo { background: #f3f4f6; border: 1px solid #ccc; border-radius: 3px 3px 0 0; padding: 5px 10px; font-weight: 700; font-size: 11pt; }
+        .sec-cuerpo { border: 1px solid #ccc; border-top: none; border-radius: 0 0 3px 3px; padding: 8px 10px; }
+        .sub-titulo { font-size: 10pt; font-weight: 700; margin: 8px 0 4px; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-top: 4px; }
+        th { background: #f9fafb; border: 1px solid #ccc; padding: 4px 8px; text-align: left; font-weight: 700; }
+        td { border: 1px solid #ddd; padding: 4px 8px; vertical-align: top; }
+        td.mono { font-family: 'Courier New', monospace; }
+        td.right { text-align: right; }
+        td.bold  { font-weight: 700; }
+        .total-row td { font-weight: 700; border-top: 2px solid #ccc; }
+        tr:nth-child(even) td { background: #fafafa; }
+        .sin-datos { font-size: 9pt; color: #6b7280; font-style: italic; }
+        .table-responsive { overflow-x: auto; }
+
+        .pie { margin-top: 20px; border-top: 1px solid #ccc; padding-top: 6px; font-size: 8pt; color: #9ca3af; display: flex; justify-content: space-between; }
+
+        @media print {
+            .print-bar { display: none !important; }
+            .contenido { margin-top: 0; }
+            body { padding: 10mm; }
+            .seccion { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="print-bar">
+    <a href="{{ path('app_censo') }}">← Volver al censo</a>
+    <span>Censo de Activos</span>
+    <button class="btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+</div>
+
+<div class="contenido">
+
+{% set totalPC = 0 %}
+{% for fmt, g in gruposPC %}{% set totalPC = totalPC + g.total %}{% endfor %}
+
+<div class="doc-header">
+    <div>
+        <div class="doc-titulo">Censo de Activos Tecnológicos</div>
+    </div>
+    <div class="doc-meta"><strong>Generado:</strong> {{ generadoEn|date('d/m/Y H:i') }}</div>
+</div>
+
+<div class="resumen">
+    <div class="resumen-caja"><div class="resumen-num" style="color:#6366f1;">{{ totalPC }}</div><div class="resumen-lbl">Computadoras</div></div>
+    <div class="resumen-caja"><div class="resumen-num" style="color:#7c3aed;">{{ tabletData.total }}</div><div class="resumen-lbl">Tablets</div></div>
+    <div class="resumen-caja"><div class="resumen-num" style="color:#d97706;">{{ servidorData.total }}</div><div class="resumen-lbl">Servidores</div></div>
+    <div class="resumen-caja"><div class="resumen-num" style="color:#0891b2;">{{ impresoras|length }}</div><div class="resumen-lbl">Impresoras</div></div>
+</div>
+
+{# ── Computadoras por formato ── #}
+{% for formato, grupo in gruposPC %}
+<div class="seccion">
+    <div class="sec-titulo">Computadoras — {{ formato }} ({{ grupo.total }})</div>
+    <div class="sec-cuerpo">
+        {% include 'censo/_tabla_grupo.html.twig' with { grupo: grupo, tiposPersona: tiposPersona, esWeb: false } %}
+    </div>
+</div>
+{% endfor %}
+
+{# ── Tablets ── #}
+{% if tabletData.total > 0 %}
+<div class="seccion">
+    <div class="sec-titulo">Tablets ({{ tabletData.total }})</div>
+    <div class="sec-cuerpo">
+        {% include 'censo/_tabla_grupo.html.twig' with { grupo: tabletData, tiposPersona: tiposPersona, esWeb: false } %}
+    </div>
+</div>
+{% endif %}
+
+{# ── Servidores ── #}
+<div class="seccion">
+    <div class="sec-titulo">Servidores — Alto rendimiento ({{ servidorData.total }})</div>
+    <div class="sec-cuerpo">
+    {% if servidorData.total == 0 %}
+        <div class="sin-datos">No hay servidores registrados con detalle.</div>
+    {% else %}
+        {% include 'censo/_tabla_grupo.html.twig' with { grupo: servidorData, tiposPersona: tiposPersona, esWeb: false } %}
+        {% if servidorData.porFormato is not empty %}
+            <div class="sub-titulo" style="margin-top:10px;">Por factor de forma</div>
+            <table style="max-width:300px;">
+                <thead><tr><th>Formato</th><th>Cantidad</th></tr></thead>
+                <tbody>
+                {% for fmt, cnt in servidorData.porFormato %}
+                    <tr><td>{{ fmt }}</td><td class="right bold">{{ cnt }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+        <div class="sub-titulo" style="margin-top:10px;">Listado de servidores</div>
+        <div class="table-responsive">
+        <table>
+            <thead>
+                <tr><th>Nº Inventario</th><th>Marca / Modelo</th><th>Formato</th><th>Procesador</th><th>RAM</th><th>Disco</th><th>SO</th></tr>
+            </thead>
+            <tbody>
+            {% for asset in servidorData.lista %}
+                {% set sd = asset.serverDetail %}
+                <tr>
+                    <td class="mono">{{ asset.numeroInventario }}</td>
+                    <td>{{ asset.marca.nombre }}{% if asset.modelo %} · {{ asset.modelo }}{% endif %}</td>
+                    <td>{{ sd.factorFormato ? sd.factorFormato.label() : '—' }}</td>
+                    <td>{% if sd.procesador %}{{ sd.procesador }}{% if sd.cantidadProcesadores %} ×{{ sd.cantidadProcesadores }}{% endif %}{% if sd.nucleosPorProcesador %} ({{ sd.nucleosPorProcesador }}c){% endif %}{% else %}—{% endif %}</td>
+                    <td>{{ sd.ramGb ? sd.ramGb ~ ' GB' : '—' }}</td>
+                    <td>{{ sd.capacidadTotalDiscoGb ? sd.capacidadTotalDiscoGb ~ ' GB' : '—' }}</td>
+                    <td>{{ sd.sistemaOperativo ? sd.sistemaOperativo.nombre : '—' }}{% if sd.versionSO %} {{ sd.versionSO.nombre }}{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% endif %}
+    </div>
+</div>
+
+{# ── Impresoras ── #}
+<div class="seccion">
+    <div class="sec-titulo">Impresoras ({{ impresoras|length }})</div>
+    <div class="sec-cuerpo">
+    {% if impresoras|length == 0 %}
+        <div class="sin-datos">No hay impresoras registradas con detalle.</div>
+    {% else %}
+        <div class="grid-3">
+            <div>
+                <div class="sub-titulo">Por tecnología</div>
+                <table>
+                    <thead><tr><th>Tipo</th><th>Cant.</th></tr></thead>
+                    <tbody>
+                    {% for tec, cnt in impPorTecnologia %}
+                        <tr><td>{{ tec }}</td><td class="right bold">{{ cnt }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="sub-titulo">Conectividad</div>
+                <table>
+                    <thead><tr><th>Tipo</th><th>Cant.</th></tr></thead>
+                    <tbody>
+                    {% for tipo, cnt in impRed %}
+                        <tr><td>{{ tipo }}</td><td class="right bold">{{ cnt }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="sub-titulo">Antigüedad</div>
+                <table>
+                    <thead><tr><th>Rango</th><th>Equipos</th><th>%</th></tr></thead>
+                    <tbody>
+                    {% for rango, cnt in impEdad %}
+                        {% if rango != 'Sin fecha' or cnt > 0 %}
+                        <tr>
+                            <td>{{ rango }}</td>
+                            <td class="right bold">{{ cnt }}</td>
+                            <td class="right">{{ rango != 'Sin fecha' ? impEdadPct[rango] ~ '%' : '—' }}</td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+    </div>
+</div>
+
+{# ── Switches ── #}
+<div class="seccion">
+    <div class="sec-titulo">Switches ({{ switches|length }})</div>
+    <div class="sec-cuerpo">
+    {% if switches|length == 0 %}
+        <div class="sin-datos">No hay switches registrados.</div>
+    {% else %}
+        <div class="grid-2">
+            <div>
+                <div class="sub-titulo">Por marca y modelo</div>
+                <table>
+                    <thead><tr><th>Marca / Modelo</th><th>Cant.</th></tr></thead>
+                    <tbody>
+                    {% for modelo, cnt in switchPorModelo %}
+                        <tr><td>{{ modelo }}</td><td class="right bold">{{ cnt }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="sub-titulo">Listado</div>
+                <table>
+                    <thead><tr><th>Nº Inventario</th><th>Marca / Modelo</th><th>Ubicación</th></tr></thead>
+                    <tbody>
+                    {% for asset in switches %}
+                        <tr>
+                            <td class="mono">{{ asset.numeroInventario }}</td>
+                            <td>{{ asset.marca.nombre }}{% if asset.modelo %} · {{ asset.modelo }}{% endif %}</td>
+                            <td>{{ asset.location ? asset.location.nombre : '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+    </div>
+</div>
+
+<div class="pie">
+    <span>Censo de Activos Tecnológicos</span>
+    <span>Generado el {{ generadoEn|date('d/m/Y H:i') }}</span>
+</div>
+
+</div>
+<script>window.print();</script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+{% extends 'base.html.twig' %}
+{% block title %}Censo de Activos{% endblock %}
+{% block page_title %}Censo de Activos{% endblock %}
+
+{% block breadcrumb %}
+    <div style="font-size:12px;color:var(--ca-muted);">Censo</div>
+{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ path('app_censo_print') }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-printer me-1"></i>Imprimir / PDF
+    </a>
+{% endblock %}
+
+{% block body %}
+
+{# ── Resumen global ── #}
+{% set totalPC = 0 %}
+{% for fmt, g in gruposPC %}{% set totalPC = totalPC + g.total %}{% endfor %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="ca-card p-3 text-center">
+            <div style="font-size:28px;font-weight:700;color:#6366f1;">{{ totalPC }}</div>
+            <div style="font-size:12px;color:var(--ca-muted);">Computadoras</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ca-card p-3 text-center">
+            <div style="font-size:28px;font-weight:700;color:#7c3aed;">{{ tabletData.total }}</div>
+            <div style="font-size:12px;color:var(--ca-muted);">Tablets</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ca-card p-3 text-center">
+            <div style="font-size:28px;font-weight:700;color:#d97706;">{{ servidorData.total }}</div>
+            <div style="font-size:12px;color:var(--ca-muted);">Servidores</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ca-card p-3 text-center">
+            <div style="font-size:28px;font-weight:700;color:#0891b2;">{{ impresoras|length }}</div>
+            <div style="font-size:12px;color:var(--ca-muted);">Impresoras</div>
+        </div>
+    </div>
+</div>
+
+{# ══ COMPUTADORAS — una sección por factorFormato ══════════════════════ #}
+{% for formato, grupo in gruposPC %}
+<div class="ca-card mb-4">
+    <div class="ca-card-header">
+        <span>
+            <i class="bi bi-display me-2"></i>
+            Computadoras — {{ formato }} ({{ grupo.total }})
+        </span>
+    </div>
+    <div class="p-3">
+        {% include 'censo/_tabla_grupo.html.twig' with { grupo: grupo, tiposPersona: tiposPersona, esWeb: true } %}
+    </div>
+</div>
+{% else %}
+<div class="ca-card mb-4 p-3">
+    <div style="color:var(--ca-muted);font-size:13px;">No hay computadoras registradas con detalle de equipo.</div>
+</div>
+{% endfor %}
+
+{# ══ TABLETS ════════════════════════════════════════════════════════════ #}
+{% if tabletData.total > 0 %}
+<div class="ca-card mb-4">
+    <div class="ca-card-header">
+        <span><i class="bi bi-tablet me-2"></i>Tablets ({{ tabletData.total }})</span>
+    </div>
+    <div class="p-3">
+        {% include 'censo/_tabla_grupo.html.twig' with { grupo: tabletData, tiposPersona: tiposPersona, esWeb: true } %}
+    </div>
+</div>
+{% endif %}
+
+{# ══ SERVIDORES ═════════════════════════════════════════════════════════ #}
+<div class="ca-card mb-4">
+    <div class="ca-card-header">
+        <span><i class="bi bi-server me-2"></i>Servidores — Alto rendimiento ({{ servidorData.total }})</span>
+    </div>
+    <div class="p-3">
+
+    {% if servidorData.total == 0 %}
+        <div style="color:var(--ca-muted);font-size:13px;">No hay servidores registrados con detalle.</div>
+    {% else %}
+        {% include 'censo/_tabla_grupo.html.twig' with { grupo: servidorData, tiposPersona: tiposPersona, esWeb: true } %}
+
+        {% if servidorData.porFormato is not empty %}
+        <div style="font-weight:600;font-size:13px;margin:12px 0 6px;">Por factor de forma</div>
+        <table class="ca-table" style="margin:0;max-width:300px;">
+            <thead><tr><th>Formato</th><th style="text-align:right;">Cantidad</th></tr></thead>
+            <tbody>
+            {% for fmt, cnt in servidorData.porFormato %}
+                <tr>
+                    <td style="font-size:12px;">{{ fmt }}</td>
+                    <td style="font-size:12px;text-align:right;font-weight:600;">{{ cnt }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <div style="font-weight:600;font-size:13px;margin:12px 0 6px;">Listado de servidores</div>
+        <div class="table-responsive">
+            <table class="ca-table" style="margin:0;">
+                <thead>
+                    <tr>
+                        <th>Nº Inventario</th>
+                        <th>Marca / Modelo</th>
+                        <th>Formato</th>
+                        <th>Procesador</th>
+                        <th>RAM</th>
+                        <th>Disco</th>
+                        <th>SO</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for asset in servidorData.lista %}
+                    {% set sd = asset.serverDetail %}
+                    <tr>
+                        <td style="font-family:monospace;font-size:12px;">{{ asset.numeroInventario }}</td>
+                        <td style="font-size:12px;">{{ asset.marca.nombre }}{% if asset.modelo %} · {{ asset.modelo }}{% endif %}</td>
+                        <td style="font-size:12px;">{{ sd.factorFormato ? sd.factorFormato.label() : '—' }}</td>
+                        <td style="font-size:12px;">
+                            {% if sd.procesador %}{{ sd.procesador }}{% if sd.cantidadProcesadores %} ×{{ sd.cantidadProcesadores }}{% endif %}{% if sd.nucleosPorProcesador %} ({{ sd.nucleosPorProcesador }}c){% endif %}{% else %}—{% endif %}
+                        </td>
+                        <td style="font-size:12px;">{{ sd.ramGb ? sd.ramGb ~ ' GB' : '—' }}</td>
+                        <td style="font-size:12px;">{{ sd.capacidadTotalDiscoGb ? sd.capacidadTotalDiscoGb ~ ' GB' : '—' }}</td>
+                        <td style="font-size:12px;">{{ sd.sistemaOperativo ? sd.sistemaOperativo.nombre : '—' }}{% if sd.versionSO %} {{ sd.versionSO.nombre }}{% endif %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+    </div>
+</div>
+
+{# ══ IMPRESORAS ═════════════════════════════════════════════════════════ #}
+<div class="ca-card mb-4">
+    <div class="ca-card-header">
+        <span><i class="bi bi-printer me-2"></i>Equipos periféricos — Impresoras ({{ impresoras|length }})</span>
+    </div>
+    <div class="p-3">
+    {% if impresoras|length == 0 %}
+        <div style="color:var(--ca-muted);font-size:13px;">No hay impresoras registradas con detalle.</div>
+    {% else %}
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Por tecnología</div>
+                <table class="ca-table" style="margin:0;">
+                    <thead><tr><th>Tipo</th><th style="text-align:right;">Cantidad</th></tr></thead>
+                    <tbody>
+                    {% for tec, cnt in impPorTecnologia %}
+                        <tr>
+                            <td style="font-size:12px;">{{ tec }}</td>
+                            <td style="font-size:12px;text-align:right;font-weight:600;">{{ cnt }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-md-4">
+                <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Conectividad</div>
+                <table class="ca-table" style="margin:0;">
+                    <thead><tr><th>Tipo</th><th style="text-align:right;">Cantidad</th></tr></thead>
+                    <tbody>
+                    {% for tipo, cnt in impRed %}
+                        <tr>
+                            <td style="font-size:12px;">{{ tipo }}</td>
+                            <td style="font-size:12px;text-align:right;font-weight:600;">{{ cnt }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-md-4">
+                <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Antigüedad</div>
+                <table class="ca-table" style="margin:0;">
+                    <thead><tr><th>Rango</th><th style="text-align:right;">Equipos</th><th style="text-align:right;">%</th></tr></thead>
+                    <tbody>
+                    {% for rango, cnt in impEdad %}
+                        {% if rango != 'Sin fecha' or cnt > 0 %}
+                        <tr>
+                            <td style="font-size:12px;">{{ rango }}</td>
+                            <td style="font-size:12px;text-align:right;font-weight:600;">{{ cnt }}</td>
+                            <td style="font-size:12px;text-align:right;color:var(--ca-muted);">{{ rango != 'Sin fecha' ? impEdadPct[rango] ~ '%' : '—' }}</td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+    </div>
+</div>
+
+{# ══ SWITCHES ═══════════════════════════════════════════════════════════ #}
+<div class="ca-card mb-4">
+    <div class="ca-card-header">
+        <span><i class="bi bi-diagram-3 me-2"></i>Switches ({{ switches|length }})</span>
+    </div>
+    <div class="p-3">
+    {% if switches|length == 0 %}
+        <div style="color:var(--ca-muted);font-size:13px;">No hay switches registrados.</div>
+    {% else %}
+        <div class="row g-3">
+            <div class="col-md-5">
+                <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Por marca y modelo</div>
+                <table class="ca-table" style="margin:0;">
+                    <thead><tr><th>Marca / Modelo</th><th style="text-align:right;">Cantidad</th></tr></thead>
+                    <tbody>
+                    {% for modelo, cnt in switchPorModelo %}
+                        <tr>
+                            <td style="font-size:12px;">{{ modelo }}</td>
+                            <td style="font-size:12px;text-align:right;font-weight:600;">{{ cnt }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="col-md-7">
+                <div style="font-weight:600;font-size:13px;margin-bottom:6px;">Listado</div>
+                <table class="ca-table" style="margin:0;">
+                    <thead><tr><th>Nº Inventario</th><th>Marca / Modelo</th><th>Ubicación</th></tr></thead>
+                    <tbody>
+                    {% for asset in switches %}
+                        <tr>
+                            <td style="font-family:monospace;font-size:12px;">{{ asset.numeroInventario }}</td>
+                            <td style="font-size:12px;">{{ asset.marca.nombre }}{% if asset.modelo %} · {{ asset.modelo }}{% endif %}</td>
+                            <td style="font-size:12px;color:var(--ca-muted);">{{ asset.location ? asset.location.nombre : '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+    </div>
+</div>
+
+<div style="font-size:11px;color:var(--ca-muted);text-align:right;">
+    Generado el {{ generadoEn|date('d/m/Y H:i') }}
+</div>
+
+{% endblock %}

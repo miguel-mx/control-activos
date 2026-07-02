@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reporte — {{ levantamiento.nombre }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 11pt;
+            color: #111;
+            background: #fff;
+            padding: 16px 24px;
+        }
+
+        /* Barra superior (solo en pantalla, oculta al imprimir) */
+        .print-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background: #1e293b;
+            color: #fff;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10pt;
+            z-index: 100;
+        }
+        .print-bar a { color: #94a3b8; text-decoration: none; font-size: 9pt; }
+        .btn-print {
+            background: #3b82f6;
+            color: #fff;
+            border: none;
+            padding: 5px 16px;
+            border-radius: 4px;
+            font-size: 10pt;
+            cursor: pointer;
+        }
+
+        .contenido { margin-top: 46px; }
+
+        /* Encabezado */
+        .doc-titulo { font-size: 16pt; font-weight: 700; }
+        .doc-subtitulo { font-size: 12pt; margin-top: 2px; }
+        .doc-descripcion { font-size: 9pt; color: #555; margin-top: 2px; }
+
+        .header-linea {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #111;
+            padding-bottom: 8px;
+            margin-bottom: 14px;
+        }
+        .meta { font-size: 9pt; color: #444; text-align: right; line-height: 1.7; }
+
+        /* Resumen */
+        .resumen {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .resumen-caja {
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 8px 6px;
+            text-align: center;
+        }
+        .resumen-num { font-size: 20pt; font-weight: 700; line-height: 1.1; }
+        .resumen-lbl { font-size: 8pt; color: #555; margin-top: 2px; }
+        .verde { color: #16a34a; }
+        .rojo  { color: #dc2626; }
+        .ambar { color: #d97706; }
+        .cyan  { color: #0891b2; }
+
+        /* Ubicación */
+        .ub-bloque { margin-bottom: 16px; page-break-inside: avoid; }
+        .ub-titulo {
+            background: #f3f4f6;
+            border: 1px solid #ccc;
+            border-radius: 3px 3px 0 0;
+            padding: 5px 10px;
+            font-weight: 700;
+            font-size: 11pt;
+            display: flex;
+            justify-content: space-between;
+        }
+        .ub-cuerpo {
+            border: 1px solid #ccc;
+            border-top: none;
+            border-radius: 0 0 3px 3px;
+            padding: 8px 10px;
+        }
+
+        .estado-cerrada { font-size: 8pt; color: #991b1b; }
+        .estado-progreso { font-size: 8pt; color: #92400e; }
+        .pct { font-size: 9pt; color: #555; }
+
+        /* Sección dentro de ubicación */
+        .sec-titulo {
+            font-size: 10pt;
+            font-weight: 700;
+            margin: 8px 0 4px;
+            padding-bottom: 2px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        /* Tags de inventario */
+        .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+        .tag {
+            font-family: 'Courier New', monospace;
+            font-size: 9pt;
+            padding: 1px 6px;
+            border-radius: 3px;
+            border: 1px solid;
+        }
+        .tag-verde { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
+        .tag-cyan  { color: #0e7490; background: #cffafe; border-color: #a5f3fc; }
+
+        /* Tablas */
+        table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-top: 4px; }
+        th {
+            background: #f9fafb;
+            border: 1px solid #ccc;
+            padding: 4px 8px;
+            text-align: left;
+            font-weight: 700;
+        }
+        td { border: 1px solid #ddd; padding: 4px 8px; vertical-align: top; }
+        td.mono { font-family: 'Courier New', monospace; }
+        tr:nth-child(even) td { background: #fafafa; }
+
+        .sin-actividad { font-size: 9pt; color: #6b7280; font-style: italic; }
+
+        /* Pie */
+        .pie {
+            margin-top: 20px;
+            border-top: 1px solid #ccc;
+            padding-top: 6px;
+            font-size: 8pt;
+            color: #9ca3af;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        @media print {
+            .print-bar { display: none !important; }
+            .contenido { margin-top: 0; }
+            body { padding: 10mm; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="print-bar">
+    <a href="{{ path('app_levantamiento_reporte', {'slug': levantamiento.slug}) }}">← Volver al reporte</a>
+    <span>{{ levantamiento.nombre }}</span>
+    <button class="btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+</div>
+
+<div class="contenido">
+
+{# Totales globales #}
+{% set totalVerif  = 0 %}
+{% set totalFalt   = 0 %}
+{% set totalNoPert = 0 %}
+{% set totalNuevos = 0 %}
+{% for ub in levantamiento.ubicaciones %}
+    {% set totalVerif  = totalVerif  + ub.verificados.count %}
+    {% set totalFalt   = totalFalt   + ub.faltantes.count %}
+    {% set totalNoPert = totalNoPert + ub.noPertenece.count %}
+    {% set totalNuevos = totalNuevos + ub.nuevos.count %}
+{% endfor %}
+
+{# Encabezado #}
+<div class="header-linea">
+    <div>
+        <div class="doc-titulo">Reporte de Levantamiento</div>
+        <div class="doc-subtitulo">{{ levantamiento.nombre }}</div>
+        {% if levantamiento.descripcion %}
+            <div class="doc-descripcion">{{ levantamiento.descripcion }}</div>
+        {% endif %}
+    </div>
+    <div class="meta">
+        <strong>Inicio:</strong> {{ levantamiento.fechaInicio|date('d/m/Y H:i') }}<br>
+        <strong>Cierre:</strong> {{ levantamiento.fechaCierre ? levantamiento.fechaCierre|date('d/m/Y H:i') : 'En progreso' }}<br>
+        <strong>Creado por:</strong> {{ levantamiento.creadoPor.nombre }} {{ levantamiento.creadoPor.apellidos }}<br>
+        <strong>Generado:</strong> {{ "now"|date('d/m/Y H:i') }}
+    </div>
+</div>
+
+{# Resumen #}
+<div class="resumen">
+    <div class="resumen-caja">
+        <div class="resumen-num verde">{{ totalVerif }}</div>
+        <div class="resumen-lbl">Verificados</div>
+    </div>
+    <div class="resumen-caja">
+        <div class="resumen-num rojo">{{ totalFalt }}</div>
+        <div class="resumen-lbl">Faltantes</div>
+    </div>
+    <div class="resumen-caja">
+        <div class="resumen-num ambar">{{ totalNoPert }}</div>
+        <div class="resumen-lbl">Fuera de ubicación</div>
+    </div>
+    <div class="resumen-caja">
+        <div class="resumen-num cyan">{{ totalNuevos }}</div>
+        <div class="resumen-lbl">Nuevos (no en inventario)</div>
+    </div>
+</div>
+
+{# Por ubicación #}
+{% for ub in levantamiento.ubicaciones %}
+    {% set verifs   = ub.verificados %}
+    {% set falt     = ub.faltantes %}
+    {% set noPert   = ub.noPertenece %}
+    {% set nuevosUb = ub.nuevos %}
+
+    <div class="ub-bloque">
+        <div class="ub-titulo">
+            <span>{{ ub.location.nombre }}</span>
+            <span>
+                {% if ub.cerrada %}
+                    <span class="estado-cerrada">Cerrada</span> ·
+                {% elseif ub.enProgreso %}
+                    <span class="estado-progreso">En progreso</span> ·
+                {% else %}
+                    <span class="pct">Pendiente ·</span>
+                {% endif %}
+                <span class="pct">{{ ub.porcentajeVerificado }}% verificado</span>
+            </span>
+        </div>
+
+        <div class="ub-cuerpo">
+
+            {% if verifs.count == 0 and falt.count == 0 and noPert.count == 0 and nuevosUb.count == 0 %}
+                <div class="sin-actividad">Sin actividad registrada en esta ubicación.</div>
+            {% endif %}
+
+            {% if verifs.count > 0 %}
+                <div class="sec-titulo verde">Verificados ({{ verifs.count }})</div>
+                <div class="tags">
+                    {% for d in verifs %}
+                        <span class="tag tag-verde">{{ d.numeroInventario }}</span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% if falt.count > 0 %}
+                <div class="sec-titulo rojo" style="margin-top:8px;">Faltantes ({{ falt.count }})</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nº Inventario</th>
+                            <th>Tipo</th>
+                            <th>Marca / Modelo</th>
+                            <th>Persona asignada</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for asset in falt %}
+                        <tr>
+                            <td class="mono">{{ asset.numeroInventario }}</td>
+                            <td>{{ asset.tipoEquipo.nombre }}</td>
+                            <td>{{ asset.marca.nombre }}{% if asset.modelo %} · {{ asset.modelo }}{% endif %}</td>
+                            <td>{{ asset.persona ? asset.persona.nombre ~ ' ' ~ asset.persona.apellidos : '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if noPert.count > 0 %}
+                <div class="sec-titulo ambar" style="margin-top:8px;">Fuera de ubicación ({{ noPert.count }})</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nº Inventario</th>
+                            <th>Tipo</th>
+                            <th>Marca / Modelo</th>
+                            <th>Ubicación registrada</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for d in noPert %}
+                        <tr>
+                            <td class="mono">{{ d.numeroInventario }}</td>
+                            <td>{{ d.asset.tipoEquipo.nombre }}</td>
+                            <td>{{ d.asset.marca.nombre }}{% if d.asset.modelo %} · {{ d.asset.modelo }}{% endif %}</td>
+                            <td>{{ d.asset.location ? d.asset.location.nombre : 'Sin ubicación' }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if nuevosUb.count > 0 %}
+                <div class="sec-titulo cyan" style="margin-top:8px;">No encontrados en inventario ({{ nuevosUb.count }})</div>
+                <div class="tags">
+                    {% for d in nuevosUb %}
+                        <span class="tag tag-cyan">{{ d.numeroInventario }}</span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+        </div>
+    </div>
+{% endfor %}
+
+<div class="pie">
+    <span>{{ levantamiento.nombre }}</span>
+    <span>Generado el {{ "now"|date('d/m/Y') }}</span>
+</div>
+
+</div>
+
+<script>window.print();</script>
+</body>
+</html>

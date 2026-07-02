@@ -4,6 +4,7 @@ namespace App\Controller;
 use App\Entity\Persona;
 use App\Form\PersonaType;
 use App\Repository\PersonaRepository;
+use App\Service\ActividadLogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,7 +36,7 @@ final class PersonaController extends AbstractController
 
     #[Route('/new', name: 'app_persona_new', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, ActividadLogService $actLog): Response
     {
         $persona = new Persona();
         $form = $this->createForm(PersonaType::class, $persona);
@@ -45,6 +46,7 @@ final class PersonaController extends AbstractController
             try {
                 $entityManager->persist($persona);
                 $entityManager->flush();
+                $actLog->log('crear', 'Persona', 'Persona creada: ' . $persona->getNombre() . ' ' . $persona->getApellidos(), $persona->getId(), $persona->getSlug());
                 $this->addFlash('success', 'Persona creada correctamente.');
                 return $this->redirectToRoute('app_persona_index', [], Response::HTTP_SEE_OTHER);
             } catch (\Exception) {
@@ -68,7 +70,7 @@ final class PersonaController extends AbstractController
 
     #[Route('/{slug}/edit', name: 'app_persona_edit', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function edit(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Persona $persona, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Persona $persona, EntityManagerInterface $entityManager, ActividadLogService $actLog): Response
     {
         $form = $this->createForm(PersonaType::class, $persona, ['is_edit' => true]);
         $form->handleRequest($request);
@@ -76,6 +78,7 @@ final class PersonaController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             try {
                 $entityManager->flush();
+                $actLog->log('editar', 'Persona', 'Persona editada: ' . $persona->getNombre() . ' ' . $persona->getApellidos(), $persona->getId(), $persona->getSlug());
                 $this->addFlash('success', 'Persona actualizada correctamente.');
                 return $this->redirectToRoute('app_persona_index', [], Response::HTTP_SEE_OTHER);
             } catch (\Exception) {
@@ -91,12 +94,14 @@ final class PersonaController extends AbstractController
 
     #[Route('/{slug}', name: 'app_persona_delete', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function delete(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Persona $persona, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Persona $persona, EntityManagerInterface $entityManager, ActividadLogService $actLog): Response
     {
         if ($this->isCsrfTokenValid('delete'.$persona->getId(), $request->getPayload()->getString('_token'))) {
+            $label = $persona->getNombre() . ' ' . $persona->getApellidos();
             try {
                 $entityManager->remove($persona);
                 $entityManager->flush();
+                $actLog->log('eliminar', 'Persona', 'Persona eliminada: ' . $label);
                 $this->addFlash('success', 'Persona eliminada correctamente.');
             } catch (\Exception) {
                 $this->addFlash('error', 'No se puede eliminar la persona porque tiene activos asociados.');

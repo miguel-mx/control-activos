@@ -17,6 +17,7 @@ class ActividadLog
     public const ACCION_ASIGNAR  = 'asignar';
     public const ACCION_CERRAR   = 'cerrar';
     public const ACCION_ABRIR    = 'abrir';
+    public const ACCION_LOGIN    = 'login';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

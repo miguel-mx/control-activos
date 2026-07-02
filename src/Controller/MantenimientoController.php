@@ -7,6 +7,7 @@ use App\Entity\Mantenimiento;
 use App\Form\MantenimientoType;
 use App\Repository\MantenimientoRepository;
 use App\Repository\TipoMantenimientoRepository;
+use App\Service\ActividadLogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -61,6 +62,7 @@ final class MantenimientoController extends AbstractController
         #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset,
         MantenimientoRepository $mantenimientoRepo,
         EntityManagerInterface $em,
+        ActividadLogService $actLog,
     ): Response {
         if ($mantenimientoRepo->findVigenteByAsset($asset) !== null) {
             $this->addFlash('warning', 'Este activo ya tiene un mantenimiento en curso.');
@@ -90,6 +92,7 @@ final class MantenimientoController extends AbstractController
 
             try {
                 $em->flush();
+                $actLog->log('abrir', 'Mantenimiento', 'Mantenimiento abierto en ' . $asset->getNumeroInventario(), $mantenimiento->getId());
                 $this->addFlash('success', 'Mantenimiento abierto correctamente.');
                 return $this->redirectToRoute('app_asset_show', ['slug' => $asset->getSlug()]);
             } catch (\Exception) {
@@ -110,6 +113,7 @@ final class MantenimientoController extends AbstractController
         Request $request,
         Mantenimiento $mantenimiento,
         EntityManagerInterface $em,
+        ActividadLogService $actLog,
     ): Response {
         if (!$mantenimiento->isVigente()) {
             $this->addFlash('warning', 'Este mantenimiento ya está cerrado.');
@@ -125,6 +129,7 @@ final class MantenimientoController extends AbstractController
 
             try {
                 $em->flush();
+                $actLog->log('cerrar', 'Mantenimiento', 'Mantenimiento cerrado en ' . $asset->getNumeroInventario(), $mantenimiento->getId());
                 $this->addFlash('success', 'Mantenimiento cerrado correctamente.');
                 return $this->redirectToRoute('app_asset_show', ['slug' => $asset->getSlug()]);
             } catch (\Exception) {
@@ -152,6 +157,7 @@ final class MantenimientoController extends AbstractController
         Request $request,
         Mantenimiento $mantenimiento,
         EntityManagerInterface $em,
+        ActividadLogService $actLog,
     ): Response {
         if ($this->isCsrfTokenValid('delete' . $mantenimiento->getId(), $request->getPayload()->getString('_token'))) {
             $asset = $mantenimiento->getAsset();
@@ -164,6 +170,7 @@ final class MantenimientoController extends AbstractController
             try {
                 $em->remove($mantenimiento);
                 $em->flush();
+                $actLog->log('eliminar', 'Mantenimiento', 'Mantenimiento eliminado de ' . $asset->getNumeroInventario());
                 $this->addFlash('success', 'Mantenimiento eliminado correctamente.');
             } catch (\Exception) {
                 $this->addFlash('error', 'No se pudo eliminar el mantenimiento.');

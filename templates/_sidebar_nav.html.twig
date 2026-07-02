@@ -27,6 +27,17 @@
        class="ca-nav-item{{ current_route starts with 'app_mantenimiento' ? ' active' : '' }}">
         <i class="bi bi-tools"></i>Mantenimiento
     </a>
+    <a href="{{ path('app_censo') }}"
+       class="ca-nav-item{{ current_route starts with 'app_censo' ? ' active' : '' }}">
+        <i class="bi bi-bar-chart-line"></i>Censo
+    </a>
+
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_actividad_index') }}"
+           class="ca-nav-item{{ current_route starts with 'app_actividad' ? ' active' : '' }}">
+            <i class="bi bi-clock-history"></i>Actividad
+        </a>
+    {% endif %}
 
     <div class="ca-nav-section">Configuración</div>
     <a href="{{ path('app_marca_index') }}"

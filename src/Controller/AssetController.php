@@ -22,6 +22,7 @@ use App\Repository\MantenimientoRepository;
 use App\Repository\MarcaRepository;
 use App\Repository\TipoEquipoRepository;
 use App\Repository\TipoPersonaRepository;
+use App\Service\ActividadLogService;
 use App\Service\AsignacionHistorialService;
 use App\Service\AssetPhotoUploader;
 use Doctrine\ORM\EntityManagerInterface;
@@ -85,7 +86,7 @@ final class AssetController extends AbstractController
 
     #[Route('/new', name: 'app_asset_new', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function new(Request $request, EntityManagerInterface $entityManager, AssetPhotoUploader $uploader, AsignacionHistorialService $historialService): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, AssetPhotoUploader $uploader, AsignacionHistorialService $historialService, ActividadLogService $actLog): Response
     {
         $asset        = new Asset();
         $form         = $this->createForm(AssetType::class, $asset);
@@ -122,6 +123,7 @@ final class AssetController extends AbstractController
 
                 try {
                     $entityManager->flush();
+                    $actLog->log('crear', 'Asset', 'Activo creado: ' . $asset->getNumeroInventario(), $asset->getId(), $asset->getSlug());
                     $this->addFlash('success', 'Activo creado correctamente.');
                     return $this->redirectToRoute('app_asset_index', [], Response::HTTP_SEE_OTHER);
                 } catch (\Exception) {
@@ -154,7 +156,7 @@ final class AssetController extends AbstractController
 
     #[Route('/{slug}/edit', name: 'app_asset_edit', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function edit(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, EntityManagerInterface $entityManager, AssetPhotoUploader $uploader, AsignacionHistorialService $historialService): Response
+    public function edit(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, EntityManagerInterface $entityManager, AssetPhotoUploader $uploader, AsignacionHistorialService $historialService, ActividadLogService $actLog): Response
     {
         $asignacionAnterior = [
             'persona'     => $asset->getPersona(),
@@ -212,6 +214,7 @@ final class AssetController extends AbstractController
 
                 try {
                     $entityManager->flush();
+                    $actLog->log('editar', 'Asset', 'Activo editado: ' . $asset->getNumeroInventario(), $asset->getId(), $asset->getSlug());
                     $this->addFlash('success', 'Activo actualizado correctamente.');
                     return $this->redirectToRoute('app_asset_index', [], Response::HTTP_SEE_OTHER);
                 } catch (\Exception) {
@@ -232,7 +235,7 @@ final class AssetController extends AbstractController
 
     #[Route('/{slug}/asignar', name: 'app_asset_assign', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function assign(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, EntityManagerInterface $entityManager, AsignacionHistorialService $historialService, AsignacionHistorialRepository $historialRepo): Response
+    public function assign(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, EntityManagerInterface $entityManager, AsignacionHistorialService $historialService, AsignacionHistorialRepository $historialRepo, ActividadLogService $actLog): Response
     {
         $anterior = [
             'persona'     => $asset->getPersona(),
@@ -249,6 +252,9 @@ final class AssetController extends AbstractController
             $historialService->registrarCambioAsignacion($asset, $anterior, $notas ?: null);
             try {
                 $entityManager->flush();
+                $persona = $asset->getPersona();
+                $desc = 'Asignado ' . $asset->getNumeroInventario() . ($persona ? ' a ' . $persona->getNombre() . ' ' . $persona->getApellidos() : ' (sin encargado)');
+                $actLog->log('asignar', 'Asset', $desc, $asset->getId(), $asset->getSlug());
                 $this->addFlash('success', 'Asignación actualizada correctamente.');
                 return $this->redirectToRoute('app_asset_show', ['slug' => $asset->getSlug()], Response::HTTP_SEE_OTHER);
             } catch (\Exception) {
@@ -266,15 +272,17 @@ final class AssetController extends AbstractController
 
     #[Route('/{slug}', name: 'app_asset_delete', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function delete(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, EntityManagerInterface $entityManager, AssetPhotoUploader $uploader): Response
+    public function delete(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, EntityManagerInterface $entityManager, AssetPhotoUploader $uploader, ActividadLogService $actLog): Response
     {
         if ($this->isCsrfTokenValid('delete' . $asset->getId(), $request->getPayload()->getString('_token'))) {
+            $label = $asset->getNumeroInventario();
             try {
                 if ($asset->getPhotoFilename()) {
                     $uploader->remove($asset->getPhotoFilename());
                 }
                 $entityManager->remove($asset);
                 $entityManager->flush();
+                $actLog->log('eliminar', 'Asset', 'Activo eliminado: ' . $label);
                 $this->addFlash('success', 'Activo eliminado correctamente.');
             } catch (\Exception) {
                 $this->addFlash('error', 'No se pudo eliminar el activo. Inténtalo de nuevo.');
@@ -287,12 +295,13 @@ final class AssetController extends AbstractController
 
     #[Route('/{slug}/asignacion/{id}/delete', name: 'app_asset_asignacion_delete', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function deleteAsignacion(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, AsignacionHistorial $asignacionHistorial, EntityManagerInterface $entityManager): Response
+    public function deleteAsignacion(Request $request, #[MapEntity(mapping: ['slug' => 'slug'])] Asset $asset, AsignacionHistorial $asignacionHistorial, EntityManagerInterface $entityManager, ActividadLogService $actLog): Response
     {
         if ($this->isCsrfTokenValid('delete_asig_' . $asignacionHistorial->getId(), $request->getPayload()->getString('_token'))) {
             try {
                 $entityManager->remove($asignacionHistorial);
                 $entityManager->flush();
+                $actLog->log('eliminar', 'AsignacionHistorial', 'Asignación eliminada de ' . $asset->getNumeroInventario(), $asset->getId(), $asset->getSlug());
                 $this->addFlash('success', 'Registro de asignación eliminado.');
             } catch (\Exception) {
                 $this->addFlash('error', 'No se pudo eliminar el registro.');

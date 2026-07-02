@@ -9,6 +9,7 @@ use App\Form\LevantamientoType;
 use App\Repository\AssetRepository;
 use App\Repository\LevantamientoRepository;
 use App\Repository\LocationRepository;
+use App\Service\ActividadLogService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,7 +33,7 @@ final class LevantamientoController extends AbstractController
 
     #[Route('/new', name: 'app_levantamiento_new', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function new(Request $request, EntityManagerInterface $em): Response
+    public function new(Request $request, EntityManagerInterface $em, ActividadLogService $actLog): Response
     {
         $levantamiento = new Levantamiento();
         $levantamiento->setFechaInicio(new \DateTime());
@@ -45,6 +46,7 @@ final class LevantamientoController extends AbstractController
             $em->persist($levantamiento);
             try {
                 $em->flush();
+                $actLog->log('crear', 'Levantamiento', 'Levantamiento creado: ' . $levantamiento->getNombre(), $levantamiento->getId(), $levantamiento->getSlug());
                 $this->addFlash('success', 'Levantamiento creado. Agrega las ubicaciones que deseas auditar.');
                 return $this->redirectToRoute('app_levantamiento_show', ['slug' => $levantamiento->getSlug()]);
             } catch (\Exception) {
@@ -63,6 +65,15 @@ final class LevantamientoController extends AbstractController
         #[MapEntity(mapping: ['slug' => 'slug'])] Levantamiento $levantamiento,
     ): Response {
         return $this->render('levantamiento/reporte.html.twig', [
+            'levantamiento' => $levantamiento,
+        ]);
+    }
+
+    #[Route('/{slug}/reporte/imprimir', name: 'app_levantamiento_reporte_print', methods: ['GET'])]
+    public function reporte_print(
+        #[MapEntity(mapping: ['slug' => 'slug'])] Levantamiento $levantamiento,
+    ): Response {
+        return $this->render('levantamiento/reporte_print.html.twig', [
             'levantamiento' => $levantamiento,
         ]);
     }
@@ -121,6 +132,7 @@ final class LevantamientoController extends AbstractController
         Request $request,
         #[MapEntity(mapping: ['slug' => 'slug'])] Levantamiento $levantamiento,
         EntityManagerInterface $em,
+        ActividadLogService $actLog,
     ): Response {
         if (!$this->isCsrfTokenValid('delete_lev_' . $levantamiento->getId(), $request->request->getString('_token'))) {
             $this->addFlash('error', 'Acción no válida.');
@@ -130,7 +142,7 @@ final class LevantamientoController extends AbstractController
         $nombre = $levantamiento->getNombre();
         $em->remove($levantamiento);
         $em->flush();
-
+        $actLog->log('eliminar', 'Levantamiento', 'Levantamiento eliminado: ' . $nombre);
         $this->addFlash('success', 'Levantamiento "' . $nombre . '" eliminado.');
         return $this->redirectToRoute('app_levantamiento_index');
     }
@@ -141,6 +153,7 @@ final class LevantamientoController extends AbstractController
         Request $request,
         #[MapEntity(mapping: ['slug' => 'slug'])] Levantamiento $levantamiento,
         EntityManagerInterface $em,
+        ActividadLogService $actLog,
     ): Response {
         if (!$this->isCsrfTokenValid('cerrar_lev_' . $levantamiento->getId(), $request->request->getString('_token'))) {
             $this->addFlash('error', 'Acción no válida.');
@@ -155,7 +168,7 @@ final class LevantamientoController extends AbstractController
         $levantamiento->setEstado(Levantamiento::ESTADO_CERRADO);
         $levantamiento->setFechaCierre(new \DateTime());
         $em->flush();
-
+        $actLog->log('cerrar', 'Levantamiento', 'Levantamiento cerrado: ' . $levantamiento->getNombre(), $levantamiento->getId(), $levantamiento->getSlug());
         $this->addFlash('success', 'Levantamiento cerrado correctamente.');
         return $this->redirectToRoute('app_levantamiento_reporte', ['slug' => $levantamiento->getSlug()]);
     }
