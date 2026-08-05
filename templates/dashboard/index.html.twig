@@ -5,6 +5,28 @@
 
 {% block body %}
 
+{# ── Búsqueda general ── #}
+<div class="ca-card mb-4">
+    <div class="p-3">
+        <form method="GET" action="{{ path('app_search') }}" class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 px-3 flex-grow-1"
+                 style="height:40px; background:var(--ca-bg); border:1px solid var(--ca-border); border-radius:8px;">
+                <i class="bi bi-search" style="font-size:15px; color:var(--ca-faint);"></i>
+                <input type="text"
+                       name="q"
+                       placeholder="Buscar activos, personas o ubicaciones…"
+                       autocomplete="off"
+                       class="border-0 bg-transparent w-100"
+                       style="font-size:14px; outline:none; color:var(--ca-text);"
+                       aria-label="Buscar en todo el sistema">
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm fw-medium" style="height:40px; padding:0 16px;">
+                Buscar
+            </button>
+        </form>
+    </div>
+</div>
+
 {# ── KPI cards ── #}
 <div class="row g-3 mb-4">
 

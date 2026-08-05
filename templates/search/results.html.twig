@@ -1,0 +1,200 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Buscar{% endblock %}
+{% block page_title %}Resultados de búsqueda{% endblock %}
+
+{% block body %}
+
+<div class="ca-card mb-3">
+    <div class="p-3">
+        <form method="GET" action="{{ path('app_search') }}" class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 px-3 flex-grow-1"
+                 style="height:38px; background:var(--ca-bg); border:1px solid var(--ca-border); border-radius:8px;">
+                <i class="bi bi-search" style="font-size:14px; color:var(--ca-faint);"></i>
+                <input type="text"
+                       name="q"
+                       value="{{ q }}"
+                       placeholder="Buscar activos, personas o ubicaciones…"
+                       autocomplete="off"
+                       class="border-0 bg-transparent w-100"
+                       style="font-size:14px; outline:none; color:var(--ca-text);"
+                       aria-label="Buscar en todo el sistema">
+                {% if q %}
+                    <a href="{{ path('app_search') }}" class="text-decoration-none" style="color:var(--ca-faint);" title="Limpiar búsqueda">
+                        <i class="bi bi-x-lg" style="font-size:12px;"></i>
+                    </a>
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm fw-medium" style="height:38px; padding:0 16px;">
+                Buscar
+            </button>
+        </form>
+    </div>
+</div>
+
+{% if q == '' %}
+    <div class="ca-card">
+        <div class="ca-empty">
+            <i class="bi bi-search"></i>
+            <h2>Escribe algo para buscar</h2>
+            <p>Busca por número de inventario, nombre de persona o ubicación.</p>
+        </div>
+    </div>
+{% else %}
+    {% set totalResults = assets.total + personas.total + locations.total %}
+
+    {% if totalResults == 0 %}
+        <div class="ca-card">
+            <div class="ca-empty">
+                <i class="bi bi-search"></i>
+                <h2>Sin resultados para "{{ q }}"</h2>
+                <p>Intenta con otro término.</p>
+            </div>
+        </div>
+    {% else %}
+
+        {# ── Activos ── #}
+        {% if assets.total > 0 %}
+        <div class="ca-card mb-3">
+            <div class="ca-card-header">
+                <span><i class="bi bi-box-seam me-1"></i>Activos <span style="color:var(--ca-muted); font-weight:400;">({{ assets.total }})</span></span>
+                <a href="{{ path('app_asset_index', {'q': q}) }}"
+                   class="btn btn-sm btn-outline-secondary"
+                   style="height:28px; padding:0 10px; font-size:12px;">
+                    Ver todos
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="ca-table">
+                    <thead>
+                        <tr>
+                            <th>N° Inventario</th>
+                            <th>Tipo</th>
+                            <th>Marca</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for asset in assets.items %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('app_asset_show', {'slug': asset.slug}) }}" class="fw-medium text-decoration-none">
+                                    {{ asset.numeroInventario }}
+                                </a>
+                            </td>
+                            <td style="color:var(--ca-muted);">{{ asset.tipoEquipo.nombre }}</td>
+                            <td style="color:var(--ca-muted);">{{ asset.marca.nombre }}</td>
+                            <td>
+                                {% set en = asset.estadoEquipo.nombre|lower %}
+                                {% if 'disponible' in en %}
+                                    <span class="ca-pill activo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                                {% elseif 'asignado' in en %}
+                                    <span class="ca-pill asignado"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                                {% elseif 'reparaci' in en %}
+                                    <span class="ca-pill reparacion"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                                {% else %}
+                                    <span class="ca-pill inactivo"><span class="dot"></span>{{ asset.estadoEquipo.nombre }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {# ── Personas ── #}
+        {% if personas.total > 0 %}
+        <div class="ca-card mb-3">
+            <div class="ca-card-header">
+                <span><i class="bi bi-people me-1"></i>Personas <span style="color:var(--ca-muted); font-weight:400;">({{ personas.total }})</span></span>
+                <a href="{{ path('app_persona_index', {'q': q}) }}"
+                   class="btn btn-sm btn-outline-secondary"
+                   style="height:28px; padding:0 10px; font-size:12px;">
+                    Ver todas
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="ca-table">
+                    <thead>
+                        <tr>
+                            <th>Persona</th>
+                            <th>Activos asignados</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for persona in personas.items %}
+                        {% set count = personas.assetCounts[persona.id]|default(0) %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('app_persona_show', {'slug': persona.slug}) }}" class="fw-medium text-decoration-none">
+                                    {{ persona.nombre }} {{ persona.apellidos }}
+                                </a>
+                            </td>
+                            <td style="color:var(--ca-muted);">{{ count }} activo{{ count != 1 ? 's' : '' }}</td>
+                            <td>
+                                {% if persona.activo %}
+                                    <span class="ca-pill activo"><span class="dot"></span>Activo</span>
+                                {% else %}
+                                    <span class="ca-pill inactivo"><span class="dot"></span>Inactivo</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {# ── Ubicaciones ── #}
+        {% if locations.total > 0 %}
+        <div class="ca-card">
+            <div class="ca-card-header">
+                <span><i class="bi bi-geo-alt me-1"></i>Ubicaciones <span style="color:var(--ca-muted); font-weight:400;">({{ locations.total }})</span></span>
+                <a href="{{ path('app_location_index', {'q': q}) }}"
+                   class="btn btn-sm btn-outline-secondary"
+                   style="height:28px; padding:0 10px; font-size:12px;">
+                    Ver todas
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="ca-table">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Activos</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for location in locations.items %}
+                        {% set count = locations.assetCounts[location.id]|default(0) %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('app_location_show', {'slug': location.slug}) }}" class="fw-medium text-decoration-none">
+                                    {{ location.nombre }}
+                                </a>
+                            </td>
+                            <td style="color:var(--ca-muted);">{{ count }} activo{{ count != 1 ? 's' : '' }}</td>
+                            <td>
+                                {% if location.activo %}
+                                    <span class="ca-pill activo"><span class="dot"></span>Activo</span>
+                                {% else %}
+                                    <span class="ca-pill inactivo"><span class="dot"></span>Inactivo</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+    {% endif %}
+{% endif %}
+
+{% endblock %}

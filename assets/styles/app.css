@@ -142,11 +142,22 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
 @media (max-width: 991.98px) {
   .ca-app {
     grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
     grid-template-areas:
       "topbar"
       "main";
   }
   .ca-sidebar-slot { display: none; }
+  .ca-topbar {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    row-gap: 8px;
+  }
+  .ca-topbar-actions {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+  .ca-main { padding: 16px; }
 }
 
 /* ─── Sidebar ─── */
@@ -276,6 +287,13 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
   gap: 12px;
 }
 
+.ca-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .ca-page-title {
   font-size: 18px;
   font-weight: 600;
@@ -319,6 +337,8 @@ body.modal-open { padding-right: 0 !important; overflow: hidden; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 6px;
   font-size: 13px;
   font-weight: 600;
 }

@@ -40,7 +40,9 @@
                         <img src="{{ asset('uploads/assets/' ~ asset.photoFilename) }}"
                              alt="Foto de {{ asset.numeroInventario }}"
                              class="rounded"
-                             style="width:96px;height:96px;object-fit:cover;border:1px solid var(--ca-border);">
+                             role="button"
+                             data-bs-toggle="modal" data-bs-target="#modalFoto"
+                             style="width:96px;height:96px;object-fit:cover;border:1px solid var(--ca-border);cursor:pointer;">
                     {% else %}
                         <div class="d-flex align-items-center justify-content-center rounded"
                              style="width:96px;height:96px;background:var(--ca-bg-alt,#f0f2f5);border:1px solid var(--ca-border);">
@@ -496,6 +498,26 @@
 
 {% if is_granted('ROLE_ADMIN') %}
     {{ include('asset/_asignar_modal.html.twig') }}
+{% endif %}
+
+{% if asset.photoFilename %}
+    <div class="modal fade" id="modalFoto" tabindex="-1" aria-labelledby="modalFotoLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="border-bottom:1px solid var(--ca-border);padding:12px 20px;">
+                    <h6 class="modal-title mb-0" id="modalFotoLabel" style="font-weight:600;">
+                        Foto de {{ asset.numeroInventario }}
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-center" style="padding:20px;overflow:auto;">
+                    <img src="{{ asset('uploads/assets/' ~ asset.photoFilename) }}"
+                         alt="Foto de {{ asset.numeroInventario }}"
+                         style="max-width:100%;height:auto;">
+                </div>
+            </div>
+        </div>
+    </div>
 {% endif %}
 
 {% endblock %}

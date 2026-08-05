@@ -91,13 +91,13 @@
             {% endif %}
         </div>
     {% else %}
-        <form id="scan-form" class="d-flex gap-2 align-items-center">
+        <form id="scan-form" class="d-flex gap-2 align-items-center flex-wrap">
             <input type="hidden" id="scan-csrf" value="{{ csrf_token('verificar_' ~ levUbicacion.id) }}">
             <input type="text" id="scan-input"
                    class="form-control form-control-sm"
                    placeholder="Escanea o escribe el número de inventario…"
                    autocomplete="off" autofocus
-                   style="max-width:320px;font-family:monospace;letter-spacing:.05em;">
+                   style="flex:1 1 220px;max-width:320px;font-family:monospace;letter-spacing:.05em;">
             <button type="submit" class="btn btn-primary btn-sm">
                 <i class="bi bi-upc-scan me-1"></i>Verificar
             </button>

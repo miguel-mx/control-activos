@@ -37,19 +37,29 @@ class AssetRepository extends ServiceEntityRepository
             ->orderBy('e.id', 'DESC');
 
         if ($q !== '') {
-            $qb->andWhere(
-                $qb->expr()->orX(
-                    $qb->expr()->like('LOWER(e.numeroInventario)', ':q'),
-                    $qb->expr()->like('LOWER(e.numeroSerie)', ':q'),
-                    $qb->expr()->like('LOWER(e.modelo)', ':q'),
-                    $qb->expr()->like('LOWER(m.nombre)', ':q'),
-                    $qb->expr()->like('LOWER(t.nombre)', ':q'),
-                    $qb->expr()->like('LOWER(s.nombre)', ':q'),
-                    $qb->expr()->like('LOWER(COALESCE(p.nombre, \'\'))', ':q'),
-                    $qb->expr()->like('LOWER(COALESCE(p.apellidos, \'\'))', ':q'),
-                    $qb->expr()->like('LOWER(COALESCE(l.nombre, \'\'))', ':q'),
-                )
-            )->setParameter('q', '%' . mb_strtolower($q) . '%');
+            $conditions = $qb->expr()->orX(
+                $qb->expr()->like('LOWER(e.numeroInventario)', ':q'),
+                $qb->expr()->like('LOWER(e.numeroSerie)', ':q'),
+                $qb->expr()->like('LOWER(e.modelo)', ':q'),
+                $qb->expr()->like('LOWER(m.nombre)', ':q'),
+                $qb->expr()->like('LOWER(t.nombre)', ':q'),
+                $qb->expr()->like('LOWER(s.nombre)', ':q'),
+                $qb->expr()->like('LOWER(COALESCE(p.nombre, \'\'))', ':q'),
+                $qb->expr()->like('LOWER(COALESCE(p.apellidos, \'\'))', ':q'),
+                $qb->expr()->like('LOWER(COALESCE(l.nombre, \'\'))', ':q'),
+            );
+            $qb->setParameter('q', '%' . mb_strtolower($q) . '%');
+
+            // Si la búsqueda es numérica, también comparar sin ceros a la izquierda,
+            // porque numeroInventario/numeroSerie se guardan sin ellos.
+            $qSinCeros = ltrim($q, '0');
+            if (ctype_digit($q) && $qSinCeros !== '' && $qSinCeros !== $q) {
+                $conditions->add($qb->expr()->like('LOWER(e.numeroInventario)', ':qSinCeros'));
+                $conditions->add($qb->expr()->like('LOWER(e.numeroSerie)', ':qSinCeros'));
+                $qb->setParameter('qSinCeros', '%' . $qSinCeros . '%');
+            }
+
+            $qb->andWhere($conditions);
         }
 
         $marca        = $filters['marca']        ?? null;
