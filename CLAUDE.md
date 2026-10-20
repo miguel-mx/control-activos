@@ -4,14 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-PHP Symfony 7.4 equipment/inventory management system. Monolithic MVC app with PostgreSQL, Doctrine ORM, and server-side Twig templates.
+PHP Symfony 7.4 equipment/inventory management system. Monolithic MVC app with MySQL 8, Doctrine ORM, and server-side Twig templates.
 
 ## Common Commands
 
 ```bash
-# Start the database (required before running the app)
-docker compose up -d
-
 # Install dependencies
 composer install
 
@@ -59,8 +56,12 @@ Standard Symfony MVC — no microservices, no API layer.
 
 ## Infrastructure
 
-- **Database:** PostgreSQL 16, defined in `compose.yaml`. Credentials come from `.env` / `.env.local`.
-- **Frontend:** Asset Mapper (no webpack/npm build step). Stimulus controllers for JS interactivity, Turbo for navigation.
+- **Database:** MySQL 8 running locally on `127.0.0.1:3306` (not Docker; the Postgres service in `compose.yaml` is unused Symfony boilerplate). Credentials come from `.env.local`.
+  - Production: deployed at `/var/www/control-activos`, database `control_activos`, `APP_ENV=prod`.
+  - Development: this checkout, database `control_activos_dev`, `APP_ENV=dev`. Never point dev `.env.local` at `control_activos`.
+  - Refresh dev from prod: `mysqldump --single-transaction control_activos | mysql control_activos_dev`, then `rsync -a /var/www/control-activos/public/uploads/ public/uploads/`.
+- **Uploads:** equipment photos are stored in `public/uploads/assets` (`$uploadsDir` in `config/services.yaml`).
+- **Frontend:** Asset Mapper (no webpack/npm build step). `php bin/console asset-map:compile` writes to `public/assets/`; while that directory exists, the compiled files are served even in dev, so re-run the compile after changes to `assets/` (or delete `public/assets/` to serve them live). Stimulus controllers for JS interactivity, Turbo for navigation.
 - **Auth:** Symfony Security Bundle — login at `/login` via `SecurityController`.
 
 ## Testing
@@ -74,4 +75,4 @@ php bin/phpunit --filter testFooBar    # single test by name
 
 ## Environment Setup
 
-Copy `.env` to `.env.local` and set `DATABASE_URL` for your local PostgreSQL instance (or use the Docker Compose service).
+Copy `.env` to `.env.local`, set `APP_ENV=dev` and point `DATABASE_URL` at the local MySQL `control_activos_dev` database.

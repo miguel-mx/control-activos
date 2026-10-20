@@ -101,6 +101,35 @@ class AssetRepository extends ServiceEntityRepository
         ];
     }
 
+    /**
+     * Activo cuyo N° de inventario o N° de serie coincide exactamente con $q
+     * (sin distinguir mayúsculas ni ceros a la izquierda). Devuelve null si no
+     * hay coincidencia o si es ambigua (más de un activo).
+     */
+    public function findOneByExactIdentifier(string $q): ?Asset
+    {
+        $q = mb_strtolower(trim($q));
+        if ($q === '') {
+            return null;
+        }
+
+        $values = [$q];
+        $qSinCeros = ltrim($q, '0');
+        if (ctype_digit($q) && $qSinCeros !== '' && $qSinCeros !== $q) {
+            $values[] = $qSinCeros;
+        }
+
+        $matches = $this->createQueryBuilder('e')
+            ->where('LOWER(e.numeroInventario) IN (:values)')
+            ->orWhere('LOWER(e.numeroSerie) IN (:values)')
+            ->setParameter('values', $values)
+            ->setMaxResults(2)
+            ->getQuery()
+            ->getResult();
+
+        return count($matches) === 1 ? $matches[0] : null;
+    }
+
     public function getDashboardStats(): array
     {
         $total = $this->count([]);

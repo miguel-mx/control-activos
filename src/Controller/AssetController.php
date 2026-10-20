@@ -59,12 +59,22 @@ final class AssetController extends AbstractController
         $estadoEquipo = $estadoId      ? $estadoRepo->find($estadoId)          : null;
         $tipoPersona  = $tipoPersonaId ? $tipoPersonaRepo->find($tipoPersonaId) : null;
 
+        $hasFilters = $marca || $tipoEquipo || $estadoEquipo || $tipoPersona;
+        if (!$hasFilters && $exact = $assetRepository->findOneByExactIdentifier($q)) {
+            return $this->redirectToRoute('app_asset_show', ['slug' => $exact->getSlug()]);
+        }
+
         $result = $assetRepository->search($q, $page, filters: [
             'marca'        => $marca,
             'tipoEquipo'   => $tipoEquipo,
             'estadoEquipo' => $estadoEquipo,
             'tipoPersona'  => $tipoPersona,
         ]);
+
+        // Búsqueda con un único resultado: ir directo al detalle.
+        if ($q !== '' && $result['total'] === 1) {
+            return $this->redirectToRoute('app_asset_show', ['slug' => $result['items'][0]->getSlug()]);
+        }
 
         return $this->render('asset/index.html.twig', [
             'assets'            => $result['items'],
